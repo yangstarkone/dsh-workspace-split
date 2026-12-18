@@ -278,7 +278,10 @@ window.__ModuleLoader__.load({
    flat panel nav; our "更多插件" group replaces those controls. */
 [data-wsplit-sidebar-hide="true"]{display:none!important}
 .wsplit-root,.wsplit-mid{--wsplit-run:#16a34a;--wsplit-run-soft:rgba(22,163,74,.12);--wsplit-run-border:rgba(22,163,74,.28)}
-.wsplit-root{display:flex;flex-direction:column;min-width:0;box-sizing:border-box;padding-bottom:8px}
+.wsplit-root{display:flex;flex-direction:column;min-width:0;min-height:0;box-sizing:border-box;padding-bottom:0;overflow:hidden}
+/* 一级侧栏滚动只发生在列表区：顶部标签、排序、搜索控件保持固定。 */
+.wsplit-list{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;min-width:0}
+.wsplit-list-body{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding-bottom:8px;scrollbar-width:thin}
 .wsplit-plugins{display:flex;flex-direction:column;flex:0 0 auto;margin:0 0 4px;padding:0 4px}
 .wsplit-plugins-toggle{appearance:none;-webkit-appearance:none;border:0;background:transparent;width:100%;box-sizing:border-box;display:flex;align-items:center;gap:8px;height:32px;padding:0 8px 0 var(--dsh-sidebar-row-padding,12px);border-radius:8px;color:var(--dsw-alias-label-primary,#1f1f1f);font:inherit;font-size:13px;line-height:20px;font-weight:400;text-align:left;cursor:pointer;transition:background-color .12s ease,color .12s ease}
 .wsplit-plugins-toggle:hover,.wsplit-plugins-toggle[aria-expanded="true"]{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05))}
@@ -415,7 +418,8 @@ window.__ModuleLoader__.load({
 .wsplit-tab:focus-visible,.wsplit-plugin-pane .wsplit-plugin-item:focus-visible,.wsplit-mid-rail:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary,#4d6bfe));outline-offset:-2px}
 .wsplit-tab-icon{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;color:inherit}
 .wsplit-tab-count{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06));color:var(--dsw-alias-label-tertiary,#888);font-size:10px;line-height:14px;font-weight:500;font-variant-numeric:tabular-nums}
-.wsplit-plugin-pane{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow-y:auto;padding:4px 8px 16px;gap:2px;scrollbar-width:thin}
+.wsplit-plugin-pane{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow:hidden;padding:4px 8px 0;gap:0}
+.wsplit-plugin-list{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:0 0 16px;gap:2px;scrollbar-width:thin}
 .wsplit-plugin-pane-note{padding:2px 8px 6px;font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary,#8a8a8a);user-select:none}
 .wsplit-plugin-pane .wsplit-plugin-item{height:34px;padding:0 10px;gap:10px;font-size:13px;line-height:20px;flex:0 0 auto}
 .wsplit-plugin-pane .wsplit-plugin-item-icon{width:18px;height:18px}
@@ -792,20 +796,54 @@ window.__ModuleLoader__.load({
         const reservedWidth = midOpen ? MID_WIDTH : 0
         const marginValue = reservedWidth + 'px'
         centerCol.style.marginLeft = marginValue
+        // 外层原生侧栏负责标题/页脚；我们让根节点正好占满剩余高度，
+        // 并把外层滚动锁住，这样只有内部工作区/插件列表会滚动。
+        let scrollHost = null
+        let probe = rootEl.parentElement
+        while (probe && probe !== document.body && probe !== document.documentElement) {
+          const overflowY = window.getComputedStyle(probe).overflowY
+          if (overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay') {
+            scrollHost = probe
+            break
+          }
+          probe = probe.parentElement
+        }
+        const previousRootHeight = rootEl.style.height
+        const previousRootOverflowY = rootEl.style.overflowY
+        const previousHostOverflowY = scrollHost ? scrollHost.style.overflowY : ''
+        const previousHostScrollTop = scrollHost ? scrollHost.scrollTop : 0
+        if (scrollHost) {
+          scrollHost.style.overflowY = 'hidden'
+          scrollHost.scrollTop = 0
+        }
+        rootEl.style.overflowY = 'hidden'
+        const fitRoot = function () {
+          const bottom = scrollHost ? scrollHost.getBoundingClientRect().bottom : window.innerHeight
+          const top = rootEl.getBoundingClientRect().top
+          rootEl.style.height = Math.max(120, Math.floor(bottom - top)) + 'px'
+        }
         const sync = function () {
           const rect = sidebarCol.getBoundingClientRect()
           setLeft(Math.round(rect.right * 100) / 100)
+          fitRoot()
         }
         sync()
         let ro = null
         if (typeof ResizeObserver !== 'undefined') {
           ro = new ResizeObserver(sync)
           ro.observe(sidebarCol)
+          if (scrollHost) ro.observe(scrollHost)
         }
         window.addEventListener('resize', sync)
         return function () {
           if (ro) ro.disconnect()
           window.removeEventListener('resize', sync)
+          rootEl.style.height = previousRootHeight
+          rootEl.style.overflowY = previousRootOverflowY
+          if (scrollHost) {
+            scrollHost.style.overflowY = previousHostOverflowY
+            scrollHost.scrollTop = previousHostScrollTop
+          }
           if (centerCol.style.marginLeft === marginValue) centerCol.style.marginLeft = previousMargin
           setLeft(null)
         }
@@ -1461,19 +1499,21 @@ window.__ModuleLoader__.load({
         'data-wsplit-plugin-pane': 'true',
       },
         h('div', { className: 'wsplit-plugin-pane-note' }, '插件区 · ' + panelEntries.length + ' 个入口'),
-        panelEntries.map(function (panel) {
-          return h('button', {
-            key: panel.id,
-            type: 'button',
-            className: 'wsplit-plugin-item',
-            title: '打开「' + panel.label + '」',
-            'data-wsplit-plugin-id': panel.id,
-            onClick: function () { api.selectPanel(panel.id) },
-          },
-            h('span', { className: 'wsplit-plugin-item-icon' }, h(Icon, { name: pluginIconName(panel.label), size: 16 })),
-            h('span', { className: 'wsplit-plugin-item-label' }, panel.label)
-          )
-        })
+        h('div', { className: 'wsplit-plugin-list', 'data-wsplit-plugin-list': 'true' },
+          panelEntries.map(function (panel) {
+            return h('button', {
+              key: panel.id,
+              type: 'button',
+              className: 'wsplit-plugin-item',
+              title: '打开「' + panel.label + '」',
+              'data-wsplit-plugin-id': panel.id,
+              onClick: function () { api.selectPanel(panel.id) },
+            },
+              h('span', { className: 'wsplit-plugin-item-icon' }, h(Icon, { name: pluginIconName(panel.label), size: 16 })),
+              h('span', { className: 'wsplit-plugin-item-label' }, panel.label)
+            )
+          })
+        )
       ) : null
 
       const leftNode = h('div', { className: 'wsplit-root' + (dragId ? ' is-ws-dragging' : ''), ref: rootRef, 'data-wsplit-root': 'true' },
@@ -1547,7 +1587,7 @@ window.__ModuleLoader__.load({
               onClick: function () { setQuery('') },
             }, h(Icon, { name: 'close', size: 12 })) : null
           ),
-          listNode
+          h('div', { className: 'wsplit-list-body', 'data-wsplit-list-body': 'true' }, listNode)
         )
       )
 
