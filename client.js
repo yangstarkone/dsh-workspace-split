@@ -281,7 +281,8 @@ window.__ModuleLoader__.load({
 .wsplit-root{display:flex;flex-direction:column;min-width:0;min-height:0;box-sizing:border-box;padding-bottom:0;overflow:hidden}
 /* 一级侧栏滚动只发生在列表区：顶部标签、排序、搜索控件保持固定。 */
 .wsplit-list{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;min-width:0}
-.wsplit-list-body{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding-bottom:8px;scrollbar-width:thin}
+.wsplit-list-body{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding-bottom:8px;scrollbar-width:none;-ms-overflow-style:none}
+.wsplit-list-body::-webkit-scrollbar,.wsplit-plugin-list::-webkit-scrollbar,.wsplit-sessions::-webkit-scrollbar{width:0;height:0;display:none}
 .wsplit-plugins{display:flex;flex-direction:column;flex:0 0 auto;margin:0 0 4px;padding:0 4px}
 .wsplit-plugins-toggle{appearance:none;-webkit-appearance:none;border:0;background:transparent;width:100%;box-sizing:border-box;display:flex;align-items:center;gap:8px;height:32px;padding:0 8px 0 var(--dsh-sidebar-row-padding,12px);border-radius:8px;color:var(--dsw-alias-label-primary,#1f1f1f);font:inherit;font-size:13px;line-height:20px;font-weight:400;text-align:left;cursor:pointer;transition:background-color .12s ease,color .12s ease}
 .wsplit-plugins-toggle:hover,.wsplit-plugins-toggle[aria-expanded="true"]{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05))}
@@ -361,7 +362,7 @@ window.__ModuleLoader__.load({
 .wsplit-mid-headtext{min-width:0;flex:1 1 auto;display:flex;flex-direction:column;gap:1px;padding-top:2px}
 .wsplit-mid-title{font-size:14px;font-weight:600;line-height:20px;color:var(--dsw-alias-label-primary,#1f1f1f);user-select:none}
 .wsplit-mid-sub{font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary,#8a8a8a);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;user-select:none}
-.wsplit-sessions{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding:2px 8px 16px;display:flex;flex-direction:column;gap:1px;scrollbar-width:thin}
+.wsplit-sessions{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding:2px 8px 16px;display:flex;flex-direction:column;gap:1px;scrollbar-width:none;-ms-overflow-style:none}
 .wsplit-ses-item{position:relative;display:flex;flex:0 0 auto;min-width:0}
 .wsplit-ses-row{appearance:none;-webkit-appearance:none;border:0;background:transparent;display:flex;align-items:center;gap:7px;height:32px;padding:0 8px 0 12px;border-radius:8px;font:inherit;font-size:13px;line-height:20px;color:var(--dsw-alias-label-secondary,#555);cursor:pointer;text-align:left;flex:1 1 auto;min-width:0;width:100%;box-sizing:border-box;transition:background-color .12s ease,color .12s ease}
 .wsplit-ses-row:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05));color:var(--dsw-alias-label-primary,#1f1f1f)}
@@ -419,7 +420,7 @@ window.__ModuleLoader__.load({
 .wsplit-tab-icon{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;color:inherit}
 .wsplit-tab-count{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06));color:var(--dsw-alias-label-tertiary,#888);font-size:10px;line-height:14px;font-weight:500;font-variant-numeric:tabular-nums}
 .wsplit-plugin-pane{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow:hidden;padding:4px 8px 0;gap:0}
-.wsplit-plugin-list{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:0 0 16px;gap:2px;scrollbar-width:thin}
+.wsplit-plugin-list{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:0 0 16px;gap:2px;scrollbar-width:none;-ms-overflow-style:none}
 .wsplit-plugin-pane-note{padding:2px 8px 6px;font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary,#8a8a8a);user-select:none}
 .wsplit-plugin-pane .wsplit-plugin-item{height:34px;padding:0 10px;gap:10px;font-size:13px;line-height:20px;flex:0 0 auto}
 .wsplit-plugin-pane .wsplit-plugin-item-icon{width:18px;height:18px}
