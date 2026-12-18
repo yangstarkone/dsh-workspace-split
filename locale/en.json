@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Workspace / session split",
+    "description": "Splits the sidebar into two columns: a workspace list that shows folder names only, and a middle column that lists the sessions of the workspace you clicked."
+  }
+}

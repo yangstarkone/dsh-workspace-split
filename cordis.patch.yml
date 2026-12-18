@@ -1,0 +1,3 @@
+- insert:
+    - id: workspace-split
+      name: 'dsh-workspace-split'
