@@ -18,6 +18,7 @@ window.__ModuleLoader__.load({
     const MID_OPEN_KEY = 'dsh-workspace-split.mid-open.v1'
     const SESSION_SCOPE_KEY = 'dsh-workspace-split.session-scope.v1'
     const SESSION_PAGE_SIZE = 10
+    const WORKSPACE_GROUP_PAGE_SIZE = 3
 
     function readStored(key, fallback) {
       try {
@@ -330,6 +331,25 @@ window.__ModuleLoader__.load({
       })
     }
 
+    // 「工作区」视图按父/子工作区分组时，置顶、运行中、未读和刚新建的空白会话
+    // 始终显示在前面，其余普通会话严格按更新时间倒序，并单独按组分页。
+    function sortWorkspaceGroupSessions(list, pinnedSet, runningIds, unreadIds) {
+      const rankOf = function (s) {
+        if (s.blank) return 0
+        if (pinnedSet && pinnedSet.has(s.id)) return 1
+        if (runningIds && runningIds.has(s.id)) return 2
+        if (unreadIds && unreadIds.has(s.id)) return 3
+        return 4
+      }
+      return list.slice().sort(function (a, b) {
+        const diffRank = rankOf(a) - rankOf(b)
+        if (diffRank !== 0) return diffRank
+        const diff = toTime(b.updatedAt) - toTime(a.updatedAt)
+        if (diff !== 0) return diff
+        return String(a.id).localeCompare(String(b.id))
+      })
+    }
+
     function applyManualWorkspaceOrder(recentSorted, manualOrder) {
       if (!Array.isArray(manualOrder) || manualOrder.length === 0) return recentSorted.slice()
       const byId = new Map()
@@ -519,6 +539,44 @@ window.__ModuleLoader__.load({
 .wsplit-empty p{margin:0}
 .wsplit-empty-btn{appearance:none;-webkit-appearance:none;border:1px solid var(--dsw-alias-border-l4,rgba(0,0,0,.12));background:transparent;color:var(--dsw-alias-label-primary,#1f1f1f);font:inherit;font-size:12px;line-height:18px;border-radius:8px;padding:5px 12px;cursor:pointer}
 .wsplit-empty-btn:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05))}
+/* 二级「工作区」视图：父工作区一组 + 分割线 + 每个子工作区一组，组内独立显示普通会话额度。 */
+.wsplit-workspace-board{display:flex;flex-direction:column;gap:2px;min-width:0}
+.wsplit-group{display:flex;flex-direction:column;gap:1px;min-width:0}
+.wsplit-group-head{display:flex;align-items:center;gap:6px;height:26px;box-sizing:border-box;padding:0 8px;flex:0 0 auto;user-select:none}
+.wsplit-parent-head{padding:0 8px 0 12px}
+.wsplit-group-label{flex:1 1 auto;min-width:0;font-size:11px;line-height:16px;font-weight:500;letter-spacing:.02em;color:var(--dsw-alias-label-tertiary,#8a8a8a);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wsplit-group-meta{flex:0 0 auto;display:inline-flex;align-items:center;gap:5px}
+.wsplit-group-meta .wsplit-ws-run-count{height:18px}
+.wsplit-group-body{display:flex;flex-direction:column;gap:1px;min-width:0}
+.wsplit-group-empty{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px;box-sizing:border-box;padding:4px 10px 4px 12px;border-radius:8px;color:var(--dsw-alias-label-tertiary,#999);font-size:12px;line-height:18px;user-select:none}
+.wsplit-group-empty-btn{flex:0 0 auto;padding:3px 9px;font-size:11.5px;line-height:17px}
+.wsplit-group .wsplit-ses-more{margin:3px 8px 1px;min-height:26px;padding:3px 8px}
+.wsplit-workspace-divider{display:flex;align-items:center;gap:8px;margin:8px 8px 4px;color:var(--dsw-alias-label-tertiary,#8a8a8a);font-size:11px;line-height:16px;font-weight:500;letter-spacing:.02em;user-select:none;flex:0 0 auto}
+.wsplit-workspace-divider::before,.wsplit-workspace-divider::after{content:"";flex:1 1 auto;height:1px;background:var(--dsw-alias-border-l4,rgba(0,0,0,.1))}
+.wsplit-workspace-divider>span{flex:0 0 auto;white-space:nowrap}
+.wsplit-child-group{position:relative;display:flex;flex-direction:column;gap:1px;min-width:0;margin-top:1px}
+.wsplit-child-group.is-dragging{opacity:.42}
+.wsplit-child-group.is-drop-before::before,.wsplit-child-group.is-drop-after::after{content:"";position:absolute;left:6px;right:6px;height:2px;border-radius:2px;background:var(--dsw-alias-state-business-primary,#4d6bfe);z-index:3;pointer-events:none}
+.wsplit-child-group.is-drop-before::before{top:-2px}
+.wsplit-child-group.is-drop-after::after{bottom:-2px}
+.wsplit-mid.is-ws-dragging,.wsplit-mid.is-ws-dragging *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}
+.wsplit-child-head{display:flex;align-items:center;gap:1px;height:32px;box-sizing:border-box;padding:0 2px 0 4px;border-radius:8px;flex:0 0 auto;min-width:0;transition:background-color .12s ease}
+.wsplit-child-head:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.04))}
+.wsplit-child-title{appearance:none;-webkit-appearance:none;border:0;background:transparent;font:inherit;font-size:12.5px;line-height:18px;font-weight:500;color:var(--dsw-alias-label-primary,#1f1f1f);text-align:left;display:flex;align-items:center;gap:7px;flex:1 1 auto;min-width:0;height:30px;padding:0 4px;border-radius:7px;cursor:pointer}
+.wsplit-child-title:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary,#4d6bfe));outline-offset:-2px}
+.wsplit-child-title.has-current .wsplit-folder{color:var(--dsw-alias-state-business-primary,#4d6bfe)}
+.wsplit-child-title.is-collapsed{color:var(--dsw-alias-label-secondary,#666);font-weight:400}
+.wsplit-child-caret{width:16px;height:24px;margin:0 -1px 0 -1px}
+.wsplit-child-title .wsplit-drag-handle{opacity:.5}
+.wsplit-child-head:hover .wsplit-drag-handle,.wsplit-child-head:focus-within .wsplit-drag-handle{opacity:1;color:var(--dsw-alias-label-secondary,#666)}
+.wsplit-child-group.is-dragging .wsplit-drag-handle{cursor:grabbing}
+.wsplit-child-add{width:24px;height:24px}
+.wsplit-child-more{opacity:.55}
+.wsplit-child-head:hover .wsplit-child-more,.wsplit-child-head:focus-within .wsplit-child-more{opacity:1}
+.wsplit-child-body{display:flex;flex-direction:column;gap:1px;padding-left:12px;min-width:0}
+.wsplit-child-body[hidden]{display:none}
+.wsplit-child-body .wsplit-ses-row{padding-left:14px}
+.wsplit-child-body .wsplit-group-empty{padding-left:14px}
 .wsplit-menu{position:fixed;z-index:1000;min-width:192px;box-sizing:border-box;padding:5px;border-radius:10px;background:var(--dsw-alias-bg-layer-2,#ffffff);border:1px solid var(--dsw-alias-border-l4,rgba(0,0,0,.1));box-shadow:0 8px 28px rgba(0,0,0,.16),0 2px 6px rgba(0,0,0,.06);color:var(--dsw-alias-label-primary,#1f1f1f);font-family:inherit;-webkit-font-smoothing:antialiased}
 .wsplit-menu-item{appearance:none;-webkit-appearance:none;border:0;background:transparent;display:flex;align-items:center;gap:9px;width:100%;height:30px;padding:0 9px;border-radius:6px;font:inherit;font-size:13px;line-height:20px;color:var(--dsw-alias-label-primary,#1f1f1f);text-align:left;cursor:pointer;white-space:nowrap}
 .wsplit-menu-item:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06))}
@@ -855,6 +913,10 @@ window.__ModuleLoader__.load({
         return saved === 'global' ? 'global' : 'workspace'
       })
       const [sessionLimit, setSessionLimit] = useState(SESSION_PAGE_SIZE)
+      // 「工作区」视图中每个父/子工作区组各自维护“更多”额度，默认每组最多 3 条普通会话。
+      const [groupLimits, setGroupLimits] = useState(EMPTY_OBJ)
+      // 二级栏的子工作区标题可折叠；默认全部展开，只影响二级栏显示，不影响一级父工作区。
+      const [collapsedChildIds, setCollapsedChildIds] = useState(function () { return new Set() })
 
       // 原生侧栏的大号「新会话」按钮和一级插件导航仍由宿主渲染在自定义区旁边。
       // 用同步 layout effect 给它们打隐藏标记，并在宿主重渲染把它们换回来时立即补标，
@@ -996,6 +1058,7 @@ window.__ModuleLoader__.load({
       const runningByWorkspace = new Map()
       let ungroupedRunning = 0
       const unreadByWorkspace = new Map()
+      const unreadIds = new Set()
       let ungroupedUnread = 0
       for (let i = 0; i < sessionIds.length; i += 1) {
         const id = sessionIds[i]
@@ -1015,6 +1078,7 @@ window.__ModuleLoader__.load({
         if (!isOrdinary(s) || archivedSet.has(id) || runningIds.has(id)) continue
         const status = statusMap ? statusMap.get(id) : null
         if (!status || !status.completionUnread || status.completionFailed) continue
+        unreadIds.add(id)
         if (ownerOf.has(id)) {
           const owner = ownerOf.get(id)
           unreadByWorkspace.set(owner, (unreadByWorkspace.get(owner) || 0) + 1)
@@ -1037,6 +1101,18 @@ window.__ModuleLoader__.load({
           'aria-label': text,
           title: text,
         }, h('span', { className: 'wsplit-run-pulse' }), String(count))
+      }
+
+      function unreadBadge(count) {
+        if (!count) return null
+        const text = count + ' 个会话有新回复'
+        return h('span', {
+          className: 'wsplit-dot is-unread wsplit-ws-unread',
+          role: 'img',
+          'aria-label': text,
+          title: text,
+          'data-wsplit-workspace-unread': String(count),
+        })
       }
 
       // 工作区的最近执行时间：取工作区自身记录与它的普通会话（不含已归档）里最新的时间。
@@ -1197,11 +1273,13 @@ window.__ModuleLoader__.load({
       }, [])
 
       useEffect(function () {
-        if (currentOwner) setSelectedId(currentOwner)
+        // 一级栏只列顶层父工作区：当前会话属于子工作区时，选中的是它所属的父工作区。
+        if (currentOwner) setSelectedId(topRootId(currentOwner))
       }, [currentOwner])
 
       useEffect(function () {
-        if (sessionScope === 'workspace') setSessionLimit(SESSION_PAGE_SIZE)
+        setSessionLimit(SESSION_PAGE_SIZE)
+        setGroupLimits(EMPTY_OBJ)
       }, [sessionScope, selectedId, currentOwner])
 
       useEffect(function () {
@@ -1363,11 +1441,12 @@ window.__ModuleLoader__.load({
 
       // Use pointer events instead of native HTML5 drag-and-drop: it behaves the same in Electron,
       // keeps click-to-open working, and lets the whole filename row be dragged reliably.
-      function beginWorkspaceDrag(ev, w) {
+      function beginWorkspaceDrag(ev, w, nodeSelector) {
         if (ev.button !== 0 || runningOnly || query.trim()) return
         const startX = ev.clientX
         const startY = ev.clientY
         const dragParent = hierarchy.parentOf.get(w.workspaceId) || ''
+        const candidateSelector = nodeSelector || '.wsplit-ws-item[data-workspace-id]'
         setMenu(null)
         const session = { id: w.workspaceId, active: false, target: null, dispose: null }
         let lastHint = null
@@ -1383,7 +1462,7 @@ window.__ModuleLoader__.load({
             setDropHint(null)
           }
           if (e.cancelable) e.preventDefault()
-          const nodes = document.querySelectorAll('.wsplit-ws-item[data-workspace-id]')
+          const nodes = document.querySelectorAll(candidateSelector)
           let best = null
           let bestDist = Infinity
           for (let i = 0; i < nodes.length; i += 1) {
@@ -1515,6 +1594,12 @@ window.__ModuleLoader__.load({
           return next
         })
         setSelectedId(id)
+        setCollapsedChildIds(function (prev) {
+          if (!prev.has(id)) return prev
+          const next = new Set(prev)
+          next.delete(id)
+          return next
+        })
         showToast('已移出父工作区，现在是一级工作区；本地文件夹和会话都没有改动', 'success')
       }
 
@@ -1564,7 +1649,13 @@ window.__ModuleLoader__.load({
             next.add(parentId)
             return next
           })
-          setSelectedId(childId)
+          setCollapsedChildIds(function (prev) {
+            if (!prev.has(childId)) return prev
+            const next = new Set(prev)
+            next.delete(childId)
+            return next
+          })
+          setSelectedId(parentId)
           setQuery('')
           showToast('已在「' + parentLabel + '」下创建子工作区', 'success')
         } catch (err) {
@@ -1604,7 +1695,14 @@ window.__ModuleLoader__.load({
           }
           if (hierarchy.parentOf.get(existingId) === parentId) {
             setDialog(null)
-            setSelectedId(existingId)
+            setCollapsedChildIds(function (prev) {
+              if (!prev.has(existingId)) return prev
+              const next = new Set(prev)
+              next.delete(existingId)
+              return next
+            })
+            setSelectedId(parentId)
+            setSessionScope('workspace')
             showToast('「' + labelOfWorkspace(existing) + '」已经是「' + parentLabel + '」的子工作区', 'info')
             return
           }
@@ -1640,7 +1738,14 @@ window.__ModuleLoader__.load({
             next.add(parentId)
             return next
           })
-          setSelectedId(childId)
+          setCollapsedChildIds(function (prev) {
+            if (!prev.has(childId)) return prev
+            const next = new Set(prev)
+            next.delete(childId)
+            return next
+          })
+          setSelectedId(parentId)
+          setSessionScope('workspace')
           setQuery('')
           showToast(existing
             ? ('已将已有文件夹「' + entryName + '」添加到「' + parentLabel + '」下')
@@ -1781,9 +1886,10 @@ window.__ModuleLoader__.load({
         const s = byId[id]
         if (isVisibleSession(s, currentId, archivedSet)) ungrouped.push(s)
       }
-      const ungroupedSorted = sortSessionsByTime(
-        runningOnly ? ungrouped.filter(function (s) { return runningIds.has(s.id) }) : ungrouped,
-      )
+      const ungroupedForWorkspace = runningOnly
+        ? ungrouped.filter(function (s) { return runningIds.has(s.id) })
+        : ungrouped
+      const ungroupedSorted = sortWorkspaceGroupSessions(ungroupedForWorkspace, pinnedSet, runningIds, unreadIds)
 
       const globalMembers = []
       for (let i = 0; i < sessionIds.length; i += 1) {
@@ -1799,16 +1905,18 @@ window.__ModuleLoader__.load({
         chosen = { workspaceId: UNGROUPED, path: '', pseudo: true }
       }
       if (!chosen) {
+        const pickedRootId = selectedId && selectedId !== UNGROUPED ? topRootId(selectedId) : null
         for (let i = 0; i < orderedWorkspaces.length; i += 1) {
-          if (orderedWorkspaces[i].workspaceId === selectedId) { chosen = orderedWorkspaces[i]; break }
+          if (orderedWorkspaces[i].workspaceId === pickedRootId) { chosen = orderedWorkspaces[i]; break }
         }
       }
       if (!chosen && currentOwner) {
+        const ownerRootId = topRootId(currentOwner)
         for (let i = 0; i < orderedWorkspaces.length; i += 1) {
-          if (orderedWorkspaces[i].workspaceId === currentOwner) { chosen = orderedWorkspaces[i]; break }
+          if (orderedWorkspaces[i].workspaceId === ownerRootId) { chosen = orderedWorkspaces[i]; break }
         }
       }
-      if (!chosen && orderedWorkspaces.length > 0) chosen = orderedWorkspaces[0]
+      if (!chosen && rootWorkspaces.length > 0) chosen = rootWorkspaces[0]
 
       if (runningOnly) {
         const chosenHasRunning = chosen
@@ -1816,27 +1924,13 @@ window.__ModuleLoader__.load({
           : false
         if (!chosenHasRunning) {
           chosen = null
-          for (let i = 0; i < orderedWorkspaces.length; i += 1) {
-            if (runningCountOf(orderedWorkspaces[i]) > 0) { chosen = orderedWorkspaces[i]; break }
+          for (let i = 0; i < rootWorkspaces.length; i += 1) {
+            if (runningCountOf(rootWorkspaces[i]) > 0) { chosen = rootWorkspaces[i]; break }
           }
           if (!chosen && ungroupedRunning > 0) chosen = { workspaceId: UNGROUPED, path: '', pseudo: true }
         }
       }
 
-      let chosenSessions = []
-      if (chosen) {
-        if (chosen.pseudo) {
-          chosenSessions = ungroupedSorted
-        } else {
-          const memberIds = Array.isArray(chosen.sessionIds) ? chosen.sessionIds : EMPTY_LIST
-          const members = []
-          for (let i = 0; i < memberIds.length; i += 1) {
-            const s = byId[memberIds[i]]
-            if (isVisibleSession(s, currentId, archivedSet) && (!runningOnly || runningIds.has(s.id))) members.push(s)
-          }
-          chosenSessions = sortSessionsByTime(members)
-        }
-      }
       const chosenLabel = chosen ? (chosen.pseudo ? '未分组' : treeLabelOf(chosen)) : ''
 
       function openRowMenu(ev, kind, id) {
@@ -1882,7 +1976,7 @@ window.__ModuleLoader__.load({
           return
         }
         const owner = ownerOf.has(s.id) ? ownerOf.get(s.id) : UNGROUPED
-        setSelectedId(owner)
+        setSelectedId(owner === UNGROUPED ? UNGROUPED : topRootId(owner))
         setQuery('')
         api.openSession(s.id)
       }
@@ -1896,10 +1990,40 @@ window.__ModuleLoader__.load({
         setSessionLimit(function (count) { return count + SESSION_PAGE_SIZE })
       }
 
+      function groupLimitOf(id) {
+        const saved = groupLimits && typeof groupLimits[id] === 'number' ? groupLimits[id] : WORKSPACE_GROUP_PAGE_SIZE
+        return Math.max(WORKSPACE_GROUP_PAGE_SIZE, saved)
+      }
+
+      function loadMoreGroup(id) {
+        setGroupLimits(function (prev) {
+          const next = Object.assign({}, prev)
+          next[id] = groupLimitOf(id) + WORKSPACE_GROUP_PAGE_SIZE
+          return next
+        })
+      }
+
+      function toggleChildCollapsed(id) {
+        setCollapsedChildIds(function (prev) {
+          const next = new Set(prev)
+          if (next.has(id)) next.delete(id)
+          else next.add(id)
+          return next
+        })
+      }
+
       // 用户主动点左侧工作区：切到「工作区」筛选并展示该工作区的会话。
       // 全局模式下点会话只点亮来源工作区，不离开全局列表。
       function chooseWorkspace(id) {
-        setSelectedId(id)
+        setSelectedId(id === UNGROUPED ? UNGROUPED : topRootId(id))
+        if (id !== UNGROUPED && hierarchy.parentOf.has(id)) {
+          setCollapsedChildIds(function (prev) {
+            if (!prev.has(id)) return prev
+            const next = new Set(prev)
+            next.delete(id)
+            return next
+          })
+        }
         setSessionScope('workspace')
         setSessionLimit(SESSION_PAGE_SIZE)
       }
@@ -1916,12 +2040,10 @@ window.__ModuleLoader__.load({
         })
       }
 
-      function makeWorkspaceRow(w, depth) {
-        const parentId = hierarchy.parentOf.get(w.workspaceId) || null
-        const parent = parentId ? hierarchy.byId.get(parentId) : null
+      function makeWorkspaceRow(w) {
+        // 一级栏只列顶层父工作区；子工作区只在二级栏的「工作区」视图分组显示。
         const children = orderedChildrenByParent.get(w.workspaceId) || EMPTY_LIST
         const hasChildren = children.length > 0
-        const expanded = hasChildren && (expandedIds.has(w.workspaceId) || runningOnly)
         const isSelected = Boolean(chosen && !chosen.pseudo && w.workspaceId === chosen.workspaceId)
         const label = labelOfWorkspace(w)
         const runningCount = runningCountOf(w)
@@ -1931,49 +2053,34 @@ window.__ModuleLoader__.load({
         const unreadCount = stat.unread || 0
         const lastTs = stat.last || 0
         const titleParts = [w.path || label]
-        if (parent) titleParts.push('父工作区：' + labelOfWorkspace(parent))
-        if (hasChildren) titleParts.push(children.length + ' 个直接子工作区，共 ' + stat.descendants + ' 个下级工作区')
+        if (hasChildren) titleParts.push(children.length + ' 个子工作区（在二级会话栏按工作区分组显示）')
         if (runningCount > 0) {
           titleParts.push(runningCount + ' 个会话正在运行' + (childRunning > 0 ? '（含子工作区 ' + childRunning + ' 个）' : ''))
         }
         if (unreadCount > 0) titleParts.push(unreadCount + ' 个会话有新回复')
         if (lastTs) titleParts.push('最近执行 ' + formatRelative(lastTs))
         if (dragEnabled) titleParts.push(wsSortMode === 'manual' ? '拖动调整顺序' : '拖动可改为手动排序')
-        let itemClass = 'wsplit-ws-item' + (depth > 0 ? ' is-child' : '')
+        let itemClass = 'wsplit-ws-item'
         if (dragId === w.workspaceId) itemClass += ' is-dragging'
         if (dropHint && dropHint.id === w.workspaceId && dragId !== w.workspaceId) itemClass += dropHint.after ? ' is-drop-after' : ' is-drop-before'
         return h('div', {
           key: w.workspaceId,
           className: itemClass,
           'data-workspace-id': w.workspaceId,
-          'data-workspace-parent': parentId || '',
-          'data-workspace-depth': String(depth),
-          style: depth > 0 ? { paddingLeft: (depth * 14) + 'px' } : undefined,
+          'data-workspace-parent': '',
+          'data-workspace-depth': '0',
         },
           h('button', {
             type: 'button',
             className: 'wsplit-ws-row' + (isSelected ? ' is-selected' : '') + (runningCount > 0 ? ' has-running' : ''),
             title: titleParts.join(' · '),
             'aria-current': isSelected ? 'true' : undefined,
-            'aria-expanded': hasChildren ? (expanded ? 'true' : 'false') : undefined,
             'data-workspace-id': w.workspaceId,
             'data-has-children': hasChildren ? 'true' : 'false',
             onMouseDown: dragEnabled ? function (ev) { beginWorkspaceDrag(ev, w) } : undefined,
             onClick: function () { if (!suppressClickRef.current) chooseWorkspace(w.workspaceId) },
             onContextMenu: function (ev) { openRowMenu(ev, 'workspace', w.workspaceId) },
           },
-            hasChildren ? h('span', {
-              className: 'wsplit-tree-caret' + (expanded ? ' is-expanded' : ''),
-              role: 'button',
-              tabIndex: -1,
-              title: expanded ? '收起子工作区' : '展开子工作区',
-              'aria-label': (expanded ? '收起' : '展开') + '「' + label + '」的子工作区',
-              'aria-expanded': expanded ? 'true' : 'false',
-              'data-wsplit-tree-toggle': w.workspaceId,
-              onClick: function (ev) { ev.stopPropagation(); toggleWorkspaceExpanded(w.workspaceId) },
-              onMouseDown: function (ev) { ev.stopPropagation() },
-            }, h(Icon, { name: expanded ? 'chevronDown' : 'chevronRight', size: 12 }))
-              : null,
             h('span', { className: 'wsplit-drag-handle' + (dragEnabled ? '' : ' is-static'), 'aria-hidden': 'true' }, h(Icon, { name: 'grip', size: 12 })),
             h('span', { className: 'wsplit-folder' }, h(FolderIcon)),
             h('span', { className: 'wsplit-ws-name' }, label),
@@ -1997,28 +2104,10 @@ window.__ModuleLoader__.load({
         )
       }
 
-      function appendTreeRows(list, depth, out) {
-        for (let i = 0; i < list.length; i += 1) {
-          const w = list[i]
-          const children = orderedChildrenByParent.get(w.workspaceId) || EMPTY_LIST
-          out.push(makeWorkspaceRow(w, depth))
-          if (children.length === 0) continue
-          const expanded = expandedIds.has(w.workspaceId) || runningOnly
-          if (!expanded) continue
-          const visibleChildren = runningOnly
-            ? children.filter(function (child) { return runningCountOf(child) > 0 })
-            : children
-          appendTreeRows(visibleChildren, depth + 1, out)
-        }
-      }
-
-      appendTreeRows(
-        runningOnly
-          ? rootWorkspaces.filter(function (w) { return runningCountOf(w) > 0 })
-          : rootWorkspaces,
-        0,
-        wsRows,
-      )
+      const visibleRootWorkspaces = runningOnly
+        ? rootWorkspaces.filter(function (w) { return runningCountOf(w) > 0 })
+        : rootWorkspaces
+      visibleRootWorkspaces.forEach(function (w) { wsRows.push(makeWorkspaceRow(w)) })
       if (ungroupedSorted.length > 0) {
         const isSelected = Boolean(chosen && chosen.pseudo)
         const runningCount = ungroupedRunning
@@ -2121,11 +2210,10 @@ window.__ModuleLoader__.load({
       }
 
       const isGlobalScope = sessionScope === 'global'
-      const shownSessions = isGlobalScope ? globalSessions : chosenSessions
-      const visibleSessions = shownSessions.slice(0, sessionLimit)
-      const remainingSessions = Math.max(0, shownSessions.length - visibleSessions.length)
+      const globalVisible = globalSessions.slice(0, sessionLimit)
+      const globalRemaining = Math.max(0, globalSessions.length - globalVisible.length)
 
-      const sessionRows = visibleSessions.map(function (s) {
+      function makeSessionRow(s) {
         const isActive = s.id === currentId
         const title = titleOf(s)
         const pinned = pinnedSet.has(s.id)
@@ -2140,7 +2228,7 @@ window.__ModuleLoader__.load({
         const ownerWs = ownerId ? hierarchy.byId.get(ownerId) : null
         const ownerLabel = ownerWs ? treeLabelOf(ownerWs) : '未分组'
         const openThis = function () {
-          if (isGlobalScope) setSelectedId(ownerId || UNGROUPED)
+          if (isGlobalScope) setSelectedId(ownerId ? topRootId(ownerId) : UNGROUPED)
           api.openSession(s.id)
         }
         return h('div', { key: s.id, className: 'wsplit-ses-item' + (isGlobalScope ? ' is-global' : '') + (menuOpen ? ' menu-open' : '') },
@@ -2177,38 +2265,254 @@ window.__ModuleLoader__.load({
             onClick: function (ev) { openButtonMenu(ev, 'session', s.id) },
           }, h(Icon, { name: 'more', size: 16 }))
         )
-      })
+      }
 
-      const moreSessionsNode = remainingSessions > 0 ? h('button', {
+      function groupMoreButton(groupId, remaining, extraClass) {
+        if (remaining <= 0) return null
+        const step = Math.min(WORKSPACE_GROUP_PAGE_SIZE, remaining)
+        return h('button', {
+          key: 'group-more-' + groupId,
+          type: 'button',
+          className: 'wsplit-ses-more' + (extraClass ? ' ' + extraClass : ''),
+          title: '在本组再加载 ' + step + ' 个会话，还剩 ' + remaining + ' 个',
+          'aria-label': '在本组加载更多会话，还剩 ' + remaining + ' 个',
+          'data-wsplit-group-more': groupId,
+          onClick: function () { loadMoreGroup(groupId) },
+        },
+          h(Icon, { name: 'chevronDown', size: 12 }),
+          h('span', null, '更多'),
+          h('span', { className: 'wsplit-ses-more-remain' }, '还有 ' + remaining + ' 个')
+        )
+      }
+
+      function isGuaranteedVisible(s) {
+        return Boolean(s.blank) || pinnedSet.has(s.id) || runningIds.has(s.id) || unreadIds.has(s.id)
+      }
+
+      function buildGroup(ws, pseudo) {
+        let members = []
+        if (pseudo) {
+          members = ungroupedForWorkspace.slice()
+        } else {
+          const memberIds = Array.isArray(ws.sessionIds) ? ws.sessionIds : EMPTY_LIST
+          for (let i = 0; i < memberIds.length; i += 1) {
+            const s = byId[memberIds[i]]
+            if (isVisibleSession(s, currentId, archivedSet) && (!runningOnly || runningIds.has(s.id))) members.push(s)
+          }
+        }
+        const sorted = sortWorkspaceGroupSessions(members, pinnedSet, runningIds, unreadIds)
+        const guaranteed = sorted.filter(isGuaranteedVisible)
+        const ordinary = sorted.filter(function (s) { return !isGuaranteedVisible(s) })
+        const limit = groupLimitOf(ws.workspaceId)
+        const visibleOrdinary = ordinary.slice(0, limit)
+        return {
+          id: ws.workspaceId,
+          workspace: ws,
+          pseudo: Boolean(pseudo),
+          members: sorted,
+          guaranteed: guaranteed,
+          ordinaryCount: ordinary.length,
+          visible: guaranteed.concat(visibleOrdinary),
+          remaining: Math.max(0, ordinary.length - visibleOrdinary.length),
+          limit: limit,
+        }
+      }
+
+      let parentGroup = null
+      let visibleChildren = []
+      let childGroups = []
+      if (chosen) {
+        parentGroup = buildGroup(chosen, Boolean(chosen.pseudo))
+        if (!chosen.pseudo) {
+          const allChildren = orderedChildrenByParent.get(chosen.workspaceId) || EMPTY_LIST
+          visibleChildren = runningOnly
+            ? allChildren.filter(function (child) { return (statsOf(child.workspaceId).running || 0) > 0 })
+            : allChildren
+          childGroups = visibleChildren.map(function (child) {
+            return { workspace: child, group: buildGroup(child, false) }
+          })
+        }
+      }
+      const showParentGroup = Boolean(parentGroup && (!runningOnly || parentGroup.members.length > 0))
+
+      const globalSessionRows = globalVisible.map(function (s) { return makeSessionRow(s) })
+      const globalMoreNode = globalRemaining > 0 ? h('button', {
         key: 'sessions-more',
         type: 'button',
         className: 'wsplit-ses-more',
-        title: '再加载 ' + Math.min(SESSION_PAGE_SIZE, remainingSessions) + ' 个会话，还剩 ' + remainingSessions + ' 个',
-        'aria-label': '加载更多会话，还剩 ' + remainingSessions + ' 个',
+        title: '再加载 ' + Math.min(SESSION_PAGE_SIZE, globalRemaining) + ' 个会话，还剩 ' + globalRemaining + ' 个',
+        'aria-label': '加载更多会话，还剩 ' + globalRemaining + ' 个',
         'data-wsplit-sessions-more': 'true',
         onClick: loadMoreSessions,
       },
         h(Icon, { name: 'chevronDown', size: 12 }),
         h('span', null, '更多'),
-        h('span', { className: 'wsplit-ses-more-remain' }, '还有 ' + remainingSessions + ' 个')
+        h('span', { className: 'wsplit-ses-more-remain' }, '还有 ' + globalRemaining + ' 个')
       ) : null
 
-      const shownCount = shownSessions.length
-      let emptyNode = null
-      if (shownCount === 0) {
-        const emptyText = isGlobalScope
-          ? (runningOnly ? '没有正在运行的会话' : '还没有会话')
-          : (runningOnly ? '这个工作区没有正在运行的会话' : (chosen ? '这个工作区还没有会话' : '还没有工作区'))
-        emptyNode = h('div', { className: 'wsplit-empty' },
-          h('p', null, emptyText),
-          !isGlobalScope && chosen && !chosen.pseudo ? h('button', {
-            type: 'button',
-            className: 'wsplit-empty-btn',
-            onClick: function () { api.startSession(chosen.workspaceId) },
-          }, '新建会话') : null
+      const boardNodes = []
+      let workspaceTotalCount = 0
+      let workspaceVisibleCount = 0
+      if (!isGlobalScope && chosen) {
+        if (showParentGroup && parentGroup) {
+          workspaceTotalCount += parentGroup.members.length
+          workspaceVisibleCount += parentGroup.visible.length
+          const ownRunning = chosen.pseudo ? ungroupedRunning : (runningByWorkspace.get(chosen.workspaceId) || 0)
+          const ownUnread = chosen.pseudo ? ungroupedUnread : (unreadByWorkspace.get(chosen.workspaceId) || 0)
+          const parentBody = []
+          if (parentGroup.members.length === 0) {
+            parentBody.push(h('div', { key: 'empty-parent', className: 'wsplit-group-empty', 'data-wsplit-group-empty': parentGroup.id },
+              chosen.pseudo
+                ? h('span', null, '未分组里还没有会话')
+                : [
+                    h('span', { key: 't' }, '还没有会话'),
+                    h('button', {
+                      key: 'b',
+                      type: 'button',
+                      className: 'wsplit-empty-btn wsplit-group-empty-btn',
+                      title: '在「' + chosenLabel + '」新建会话',
+                      'data-wsplit-group-new-session': chosen.workspaceId,
+                      onClick: function () { api.startSession(chosen.workspaceId) },
+                    }, '+ 新建会话'),
+                  ]
+            ))
+          } else {
+            parentGroup.visible.forEach(function (s) { parentBody.push(makeSessionRow(s)) })
+            const more = groupMoreButton(parentGroup.id, parentGroup.remaining, 'wsplit-group-more')
+            if (more) parentBody.push(more)
+          }
+          boardNodes.push(h('section', {
+            key: 'group-parent',
+            className: 'wsplit-group wsplit-parent-group',
+            'data-wsplit-group': 'parent',
+            'data-wsplit-group-id': parentGroup.id,
+          },
+            h('div', {
+              className: 'wsplit-group-head wsplit-parent-head',
+              'data-wsplit-group-head': parentGroup.id,
+            },
+              h('span', { className: 'wsplit-group-label' }, chosen.pseudo ? '未分组会话' : '父工作区会话'),
+              h('span', { className: 'wsplit-group-meta' }, unreadBadge(ownUnread), runningBadge(ownRunning))
+            ),
+            h('div', { className: 'wsplit-group-body', 'data-wsplit-group-body': parentGroup.id }, parentBody)
+          ))
+        }
+        if (childGroups.length > 0) {
+          boardNodes.push(h('div', {
+            key: 'children-divider',
+            className: 'wsplit-workspace-divider',
+            role: 'separator',
+            'data-wsplit-workspace-divider': 'true',
+          }, h('span', null, '子工作区 · ' + childGroups.length)))
+        }
+        childGroups.forEach(function (entry) {
+          const ws = entry.workspace
+          const group = entry.group
+          const id = ws.workspaceId
+          const label = labelOfWorkspace(ws)
+          const stat = statsOf(id)
+          const collapsed = collapsedChildIds.has(id)
+          workspaceTotalCount += group.members.length
+          if (!collapsed) workspaceVisibleCount += group.visible.length
+          let groupClass = 'wsplit-child-group'
+          if (dragId === id) groupClass += ' is-dragging'
+          if (dropHint && dropHint.id === id && dragId !== id) groupClass += dropHint.after ? ' is-drop-after' : ' is-drop-before'
+          const headerTitle = [ws.path || label, '子工作区（父工作区：' + chosenLabel + '）']
+          if (stat.running > 0) headerTitle.push(stat.running + ' 个会话正在运行')
+          if (stat.unread > 0) headerTitle.push(stat.unread + ' 个会话有新回复')
+          if (group.members.length > 0) headerTitle.push(group.members.length + ' 个会话')
+          if (dragEnabled) headerTitle.push(wsSortMode === 'manual' ? '拖动子工作区标题调整顺序' : '拖动子工作区标题可改为手动排序')
+          const bodyNodes = []
+          if (!collapsed) {
+            if (group.members.length === 0) {
+              bodyNodes.push(h('div', { key: 'empty-' + id, className: 'wsplit-group-empty', 'data-wsplit-group-empty': id }, '还没有会话，点 + 新建会话'))
+            } else {
+              group.visible.forEach(function (s) { bodyNodes.push(makeSessionRow(s)) })
+              const more = groupMoreButton(id, group.remaining, 'wsplit-group-more')
+              if (more) bodyNodes.push(more)
+            }
+          }
+          boardNodes.push(h('section', {
+            key: 'child-' + id,
+            className: groupClass,
+            'data-wsplit-child-group': id,
+            'data-workspace-id': id,
+            'data-workspace-parent': chosen.workspaceId,
+            'data-wsplit-group': 'child',
+          },
+            h('div', { className: 'wsplit-child-head', 'data-wsplit-child-head': id },
+              h('span', {
+                className: 'wsplit-tree-caret wsplit-child-caret' + (collapsed ? '' : ' is-expanded'),
+                role: 'button',
+                tabIndex: -1,
+                title: collapsed ? '展开子工作区会话' : '收起子工作区会话',
+                'aria-label': (collapsed ? '展开' : '收起') + '子工作区「' + label + '」',
+                'aria-expanded': collapsed ? 'false' : 'true',
+                'data-wsplit-child-toggle': id,
+                onClick: function (ev) { ev.stopPropagation(); toggleChildCollapsed(id) },
+                onMouseDown: function (ev) { ev.stopPropagation() },
+              }, h(Icon, { name: collapsed ? 'chevronRight' : 'chevronDown', size: 12 })),
+              h('button', {
+                type: 'button',
+                className: 'wsplit-child-title' + (currentOwner === id ? ' has-current' : '') + (collapsed ? ' is-collapsed' : ''),
+                title: headerTitle.join(' · '),
+                'aria-expanded': collapsed ? 'false' : 'true',
+                'data-wsplit-child-title': id,
+                onMouseDown: dragEnabled ? function (ev) { beginWorkspaceDrag(ev, ws, '.wsplit-child-group[data-workspace-id]') } : undefined,
+                onClick: function () { if (!suppressClickRef.current) toggleChildCollapsed(id) },
+                onContextMenu: function (ev) { openRowMenu(ev, 'workspace', id) },
+              },
+                h('span', { className: 'wsplit-drag-handle' + (dragEnabled ? '' : ' is-static'), 'aria-hidden': 'true', 'data-wsplit-child-drag-handle': id }, h(Icon, { name: 'grip', size: 12 })),
+                h('span', { className: 'wsplit-folder' }, h(FolderIcon)),
+                h('span', { className: 'wsplit-ws-name' }, label),
+                unreadBadge(stat.unread || 0),
+                runningBadge(stat.running || 0)
+              ),
+              h('button', {
+                type: 'button',
+                className: 'wsplit-icon-btn wsplit-child-add',
+                title: '在子工作区「' + label + '」新建会话',
+                'aria-label': '在子工作区「' + label + '」新建会话',
+                'data-wsplit-child-new-session': id,
+                onClick: function (ev) { ev.stopPropagation(); api.startSession(id) },
+              }, h(PlusIcon)),
+              h('button', {
+                type: 'button',
+                className: 'wsplit-more-btn wsplit-child-more',
+                title: '子工作区操作',
+                'aria-label': '子工作区「' + label + '」的操作',
+                'data-wsplit-child-menu': id,
+                onClick: function (ev) { openButtonMenu(ev, 'workspace', id) },
+              }, h(Icon, { name: 'more', size: 16 }))
+            ),
+            h('div', {
+              className: 'wsplit-child-body',
+              'data-wsplit-group-body': id,
+              hidden: collapsed,
+            }, bodyNodes)
+          ))
+        })
+      }
+
+      const shownCount = isGlobalScope ? globalSessions.length : workspaceTotalCount
+      const visibleCount = isGlobalScope ? globalVisible.length : workspaceVisibleCount
+
+      let sessionListNodes = null
+      if (isGlobalScope) {
+        if (globalSessions.length === 0) {
+          sessionListNodes = h('div', { className: 'wsplit-empty' },
+            h('p', null, runningOnly ? '没有正在运行的会话' : '还没有会话')
+          )
+        } else {
+          sessionListNodes = globalSessionRows.concat(globalMoreNode ? [globalMoreNode] : [])
+        }
+      } else if (chosen && boardNodes.length > 0) {
+        sessionListNodes = h('div', { className: 'wsplit-workspace-board', 'data-wsplit-workspace-board': 'true' }, boardNodes)
+      } else {
+        sessionListNodes = h('div', { className: 'wsplit-empty' },
+          h('p', null, runningOnly ? '这个工作区没有正在运行的会话' : (chosen ? '这个工作区还没有会话' : '还没有工作区'))
         )
       }
-      const sessionListNodes = emptyNode ? emptyNode : sessionRows.concat(moreSessionsNode ? [moreSessionsNode] : [])
 
       const panelEntries = wide ? api.listPanels() : EMPTY_LIST
       const tabsNode = wide ? h('div', {
@@ -2389,7 +2693,7 @@ window.__ModuleLoader__.load({
           className: 'wsplit-scope-btn' + (!isGlobalScope ? ' is-active' : ''),
           'aria-selected': !isGlobalScope ? 'true' : 'false',
           'aria-controls': 'wsplit-sessions-panel',
-          title: '显示左侧选中工作区的会话，按时间从新到旧，每次最多 10 个',
+          title: '按工作区分组显示左侧选中的工作区：父工作区与每个子工作区各自按最近更新排列，普通会话每组默认显示 3 条',
           'data-wsplit-session-scope': 'workspace',
           onClick: function () { chooseSessionScope('workspace') },
         }, '工作区')
@@ -2403,7 +2707,7 @@ window.__ModuleLoader__.load({
       const sessionsAriaLabel = isGlobalScope ? '全部工作区的会话' : ((chosenLabel || '') + ' 的会话')
 
       const middleNode = active && midOpen ? h('div', {
-        className: 'wsplit-mid',
+        className: 'wsplit-mid' + (dragId ? ' is-ws-dragging' : ''),
         'data-wsplit-mid': 'true',
         role: 'region',
         'aria-label': '会话',
@@ -2432,7 +2736,8 @@ window.__ModuleLoader__.load({
           'aria-label': sessionsAriaLabel,
           'data-wsplit-sessions-scope': sessionScope,
           'data-wsplit-sessions-total': String(shownCount),
-          'data-wsplit-sessions-visible': String(visibleSessions.length),
+          'data-wsplit-sessions-visible': String(visibleCount),
+          'data-wsplit-workspace-groups': isGlobalScope ? undefined : String((showParentGroup && parentGroup ? 1 : 0) + childGroups.length),
         },
           sessionListNodes
         )
