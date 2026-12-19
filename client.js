@@ -2352,24 +2352,10 @@ window.__ModuleLoader__.load({
         if (showParentGroup && parentGroup) {
           workspaceTotalCount += parentGroup.members.length
           workspaceVisibleCount += parentGroup.visible.length
-          const ownRunning = chosen.pseudo ? ungroupedRunning : (runningByWorkspace.get(chosen.workspaceId) || 0)
-          const ownUnread = chosen.pseudo ? ungroupedUnread : (unreadByWorkspace.get(chosen.workspaceId) || 0)
           const parentBody = []
           if (parentGroup.members.length === 0) {
             parentBody.push(h('div', { key: 'empty-parent', className: 'wsplit-group-empty', 'data-wsplit-group-empty': parentGroup.id },
-              chosen.pseudo
-                ? h('span', null, '未分组里还没有会话')
-                : [
-                    h('span', { key: 't' }, '还没有会话'),
-                    h('button', {
-                      key: 'b',
-                      type: 'button',
-                      className: 'wsplit-empty-btn wsplit-group-empty-btn',
-                      title: '在「' + chosenLabel + '」新建会话',
-                      'data-wsplit-group-new-session': chosen.workspaceId,
-                      onClick: function () { api.startSession(chosen.workspaceId) },
-                    }, '+ 新建会话'),
-                  ]
+              chosen.pseudo ? '未分组里还没有会话' : '还没有会话'
             ))
           } else {
             parentGroup.visible.forEach(function (s) { parentBody.push(makeSessionRow(s)) })
@@ -2382,22 +2368,6 @@ window.__ModuleLoader__.load({
             'data-wsplit-group': 'parent',
             'data-wsplit-group-id': parentGroup.id,
           },
-            h('div', {
-              className: 'wsplit-group-head wsplit-parent-head',
-              'data-wsplit-group-head': parentGroup.id,
-            },
-              h('span', { className: 'wsplit-group-folder', 'aria-hidden': 'true' }, h(FolderIcon)),
-              h('span', { className: 'wsplit-group-label' }, chosenLabel),
-              h('span', { className: 'wsplit-group-meta' }, unreadBadge(ownUnread), runningBadge(ownRunning)),
-              chosen.pseudo ? null : h('button', {
-                type: 'button',
-                className: 'wsplit-icon-btn wsplit-group-add',
-                title: '在「' + chosenLabel + '」新建会话',
-                'aria-label': '在父工作区「' + chosenLabel + '」新建会话',
-                'data-wsplit-group-new-session': chosen.workspaceId,
-                onClick: function (ev) { ev.stopPropagation(); api.startSession(chosen.workspaceId) },
-              }, h(PlusIcon))
-            ),
             h('div', { className: 'wsplit-group-body', 'data-wsplit-group-body': parentGroup.id }, parentBody)
           ))
         }
