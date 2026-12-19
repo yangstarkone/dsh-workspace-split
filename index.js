@@ -1,4 +1,4 @@
-import { mkdir, rmdir, stat } from 'node:fs/promises'
+import { mkdir, readdir, rmdir, stat } from 'node:fs/promises'
 import path from 'node:path'
 
 export const name = 'workspace-split'
@@ -100,6 +100,37 @@ async function removeEmptyChild(payload) {
   }
 }
 
+// 只读列出父目录的直接子项，供客户端在“添加子工作区”时直接挑选已有文件夹。
+// 只接受绝对目录路径，且不递归；符号链接按真实目标分类。
+async function listChildren(payload) {
+  const parent = payload && payload.parent
+  if (typeof parent !== 'string' || !path.isAbsolute(parent)) return { status: 400, error: '父工作区路径无效' }
+  const root = path.resolve(parent)
+  let info
+  try { info = await stat(root) } catch { return { status: 400, error: '父工作区目录不存在' } }
+  if (!info.isDirectory()) return { status: 400, error: '父工作区不是目录' }
+  let dirents
+  try { dirents = await readdir(root, { withFileTypes: true }) } catch (err) {
+    return { status: 400, error: '读取目录失败：' + (err && err.message ? err.message : String(err)) }
+  }
+  const entries = []
+  for (const entry of dirents) {
+    let kind = entry.isDirectory() ? 'dir' : (entry.isFile() ? 'file' : '')
+    if (entry.isSymbolicLink()) {
+      try {
+        const target = await stat(path.join(root, entry.name))
+        kind = target.isDirectory() ? 'dir' : (target.isFile() ? 'file' : '')
+      } catch { kind = '' }
+    }
+    if (kind) entries.push({ name: entry.name, kind })
+  }
+  entries.sort((a, b) => {
+    if (a.kind !== b.kind) return a.kind === 'dir' ? -1 : 1
+    return a.name.localeCompare(b.name, 'zh-CN', { numeric: true, sensitivity: 'base' })
+  })
+  return { status: 200, entries: entries.slice(0, 500), truncated: entries.length > 500 }
+}
+
 export function apply(ctx) {
   const webServer = ctx.webServer
   const webRuntime = ctx.webStartup ?? ctx.get?.('webStartup') ?? ctx.get?.('webRuntime')
@@ -117,9 +148,10 @@ export function apply(ctx) {
         let result
         if (method === 'mkdir') result = await createChild(payload)
         else if (method === 'rmdir') result = await removeEmptyChild(payload)
+        else if (method === 'list') result = await listChildren(payload)
         else return json(res, 404, { ok: false, error: 'unknown workspace-split API method' })
         if (result.status !== 200) return json(res, result.status, { ok: false, error: result.error })
-        return json(res, 200, { ok: true, path: result.path, removed: result.removed })
+        return json(res, 200, { ok: true, path: result.path, removed: result.removed, entries: result.entries, truncated: result.truncated })
       } catch (err) {
         return json(res, 400, { ok: false, error: err && err.message ? err.message : String(err) })
       }
