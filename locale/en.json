@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Workspace / session split",
-    "description": "Splits the sidebar into two columns: a workspace list that shows folder names only, and a middle column that lists the sessions of the workspace you clicked."
+    "description": "Splits the sidebar into two columns: a workspace list with optional child workspaces, folding, search, running badges and a running-only filter, recent-first or manual drag sorting; the middle column lists the sessions of the workspace you clicked."
   }
 }

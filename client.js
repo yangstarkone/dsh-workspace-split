@@ -12,6 +12,8 @@ window.__ModuleLoader__.load({
     const EMPTY_LIST = []
     const WS_SORT_KEY = 'dsh-workspace-split.ws-sort.v1'
     const WS_ORDER_KEY = 'dsh-workspace-split.ws-order.v1'
+    const WS_CHILDREN_KEY = 'dsh-workspace-split.children.v1'
+    const WS_EXPANDED_KEY = 'dsh-workspace-split.expanded.v1'
     const SIDEBAR_TAB_KEY = 'dsh-workspace-split.sidebar-tab.v1'
     const MID_OPEN_KEY = 'dsh-workspace-split.mid-open.v1'
 
@@ -58,6 +60,7 @@ window.__ModuleLoader__.load({
       chevronLeft: [{ d: 'M9.8 4.2L6 8l3.8 3.8' }],
       folder: [{ d: FOLDER_PATH }],
       panelLeft: [{ d: 'M2.5 3.2h11v9.6h-11zM6.2 3.2v9.6' }],
+      folderPlus: [{ d: FOLDER_PATH }, { d: 'M11.4 8.1v4.2M9.3 10.2h4.2', strokeWidth: 1.5 }],
       puzzle: [{ d: 'M6.1 2.6a1.4 1.4 0 012.8 0v.7h1.8c.5 0 .9.4.9.9v1.7h.5a1.4 1.4 0 010 2.8h-.5v2.1c0 .5-.4.9-.9.9H8.9v.5a1.4 1.4 0 01-2.8 0v-.5H4.3c-.5 0-.9-.4-.9-.9V8.7h.6a1.4 1.4 0 000-2.8h-.6V4.2c0-.5.4-.9.9-.9h1.8z' }],
       grid: [{ d: 'M3 3h4v4H3zM9 3h4v4H9zM3 9h4v4H3zM9 9h4v4H9z' }],
       list: [{ d: 'M5.3 4h7.2M5.3 8h7.2M5.3 12h7.2M3 4h.01M3 8h.01M3 12h.01', strokeWidth: 1.8 }],
@@ -153,6 +156,33 @@ window.__ModuleLoader__.load({
       if (!trimmed) return path
       const parts = trimmed.split(/[\\/]/)
       return parts[parts.length - 1] || trimmed
+    }
+
+    function normalizePathKey(path) {
+      return String(path || '').replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
+    }
+
+    // 子工作区名只允许作为单个文件夹名，避免把 . / .. 等路径片段当成目录创建。
+    function isValidSubfolderName(name) {
+      const text = typeof name === 'string' ? name.trim() : ''
+      if (!text || text === '.' || text === '..') return false
+      if (/[\\/:*?"<>|\u0000-\u001f]/.test(text)) return false
+      return text.length <= 80
+    }
+
+    function sanitizeChildrenMap(raw) {
+      const out = {}
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out
+      Object.keys(raw).forEach(function (parentId) {
+        if (!parentId || !Array.isArray(raw[parentId])) return
+        const list = []
+        raw[parentId].forEach(function (childId) {
+          if (typeof childId !== 'string' || !childId || childId === parentId) return
+          if (list.indexOf(childId) < 0) list.push(childId)
+        })
+        if (list.length > 0) out[parentId] = list
+      })
+      return out
     }
 
     function labelOfWorkspace(w) {
@@ -330,7 +360,12 @@ window.__ModuleLoader__.load({
 .wsplit-ws-item.is-drop-before::before,.wsplit-ws-item.is-drop-after::after{content:"";position:absolute;left:8px;right:8px;height:2px;border-radius:2px;background:var(--dsw-alias-state-business-primary,#4d6bfe);z-index:2;pointer-events:none}
 .wsplit-ws-item.is-drop-before::before{top:-1px}
 .wsplit-ws-item.is-drop-after::after{bottom:-1px}
-.wsplit-drag-handle{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:10px;color:var(--dsw-alias-label-tertiary,#9a9a9a);opacity:.55;cursor:grab;transition:opacity .12s ease,color .12s ease}
+	.wsplit-drag-handle{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:14px;height:24px;margin:-2px 0;border-radius:5px;color:var(--dsw-alias-label-tertiary,#9a9a9a);opacity:.55;cursor:grab;transition:opacity .12s ease,color .12s ease,background-color .12s ease}
+	.wsplit-drag-handle.is-static{opacity:.22;cursor:default}
+	.wsplit-tree-caret{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:14px;height:24px;margin:-2px 0;padding:0;border-radius:5px;color:var(--dsw-alias-label-tertiary,#8a8a8a);cursor:pointer;transition:background-color .12s ease,color .12s ease}
+	.wsplit-tree-caret:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.07));color:var(--dsw-alias-label-primary,#1f1f1f)}
+	.wsplit-ws-item.is-child>.wsplit-ws-row{font-size:12.5px;height:30px}
+	.wsplit-ws-item.is-child>.wsplit-more-btn{top:3px}
 .wsplit-ws-item:hover .wsplit-drag-handle,.wsplit-ws-item:focus-within .wsplit-drag-handle{opacity:1;color:var(--dsw-alias-label-secondary,#666)}
 .wsplit-ws-item.is-dragging .wsplit-drag-handle{cursor:grabbing}
 .wsplit-ws-row{appearance:none;-webkit-appearance:none;border:0;background:transparent;width:100%;box-sizing:border-box;display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;border-radius:8px;color:var(--dsw-alias-label-primary,#1f1f1f);font:inherit;font-size:13px;line-height:20px;cursor:pointer;text-align:left;flex:1 1 auto;min-width:0;transition:background-color .12s ease,color .12s ease}
@@ -511,6 +546,50 @@ window.__ModuleLoader__.load({
             console.warn('[workspace-split] add workspace failed', err)
           }
         },
+        createDirectory: function (parentPath, name) {
+          return ctx.uiWorkspace.createDirectory(parentPath, name)
+        },
+        // 桌面宿主原生 directoryPicker 只有 pick，不能建目录；由本插件 Host 侧提供
+        // 仅限同源调用的本地 mkdir，创建后再走 DSH 原生 workspaces.create 登记。
+        makeLocalFolder: async function (parentPath, name) {
+          const res = await fetch('/workspace-split/api/mkdir', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ parent: parentPath, name: name }),
+          })
+          let data = null
+          try { data = await res.json() } catch (err) { data = null }
+          if (!res.ok || !data || !data.ok || typeof data.path !== 'string') {
+            throw new Error((data && data.error) || ('创建文件夹失败（HTTP ' + res.status + '）'))
+          }
+          return data.path
+        },
+        removeEmptyLocalFolder: async function (parentPath, name) {
+          const res = await fetch('/workspace-split/api/rmdir', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ parent: parentPath, name: name }),
+          })
+          let data = null
+          try { data = await res.json() } catch (err) { data = null }
+          return Boolean(res.ok && data && data.ok)
+        },
+        createWorkspaceAt: async function (path) {
+          const created = await ctx.workspaces.create({ path: path })
+          if (created && (created.workspaceId || created.id)) return created
+          try {
+            const source = ctx.workspaces && ctx.workspaces.list
+            const snapshot = source && typeof source.getSnapshot === 'function' ? source.getSnapshot() : null
+            const rows = snapshot && Array.isArray(snapshot.items) ? snapshot.items : EMPTY_LIST
+            const key = normalizePathKey(path)
+            for (let i = 0; i < rows.length; i += 1) {
+              if (rows[i] && normalizePathKey(rows[i].path) === key) return rows[i]
+            }
+          } catch (err) {
+            console.warn('[workspace-split] resolve created workspace failed', err)
+          }
+          return created
+        },
         renameWorkspace: function (id, title) {
           return ctx.workspaces.rename(id, title)
         },
@@ -609,6 +688,13 @@ window.__ModuleLoader__.load({
         const saved = readStored(WS_ORDER_KEY, EMPTY_LIST)
         return Array.isArray(saved) ? saved.filter(function (id) { return typeof id === 'string' }) : EMPTY_LIST
       })
+      const [childrenMap, setChildrenMap] = useState(function () {
+        return sanitizeChildrenMap(readStored(WS_CHILDREN_KEY, {}))
+      })
+      const [expandedIds, setExpandedIds] = useState(function () {
+        const saved = readStored(WS_EXPANDED_KEY, EMPTY_LIST)
+        return new Set(Array.isArray(saved) ? saved.filter(function (id) { return typeof id === 'string' }) : EMPTY_LIST)
+      })
       const [dragId, setDragId] = useState(null)
       const [dropHint, setDropHint] = useState(null)
       const [menu, setMenu] = useState(null)
@@ -689,6 +775,44 @@ window.__ModuleLoader__.load({
         return map
       }, [items])
 
+      // 工作区层级：只有明确登记在父工作区 children 名单里的工作区才是子工作区。
+      // 删除或失效的登记会自动忽略；出现异常环时拒绝形成环，保证至少有一级根节点。
+      const hierarchy = useMemo(function () {
+        const byId = new Map()
+        const idSet = new Set()
+        for (let i = 0; i < items.length; i += 1) {
+          const w = items[i]
+          if (!w) continue
+          byId.set(w.workspaceId, w)
+          idSet.add(w.workspaceId)
+        }
+        const parentOf = new Map()
+        const childrenIds = new Map()
+        for (let i = 0; i < items.length; i += 1) {
+          const w = items[i]
+          if (!w) continue
+          const raw = childrenMap && Array.isArray(childrenMap[w.workspaceId]) ? childrenMap[w.workspaceId] : EMPTY_LIST
+          const list = []
+          for (let j = 0; j < raw.length; j += 1) {
+            const cid = raw[j]
+            if (!idSet.has(cid) || cid === w.workspaceId || parentOf.has(cid)) continue
+            let probe = w.workspaceId
+            let cycle = false
+            let guard = 0
+            while (probe && parentOf.has(probe) && guard < 100) {
+              probe = parentOf.get(probe)
+              if (probe === cid) { cycle = true; break }
+              guard += 1
+            }
+            if (cycle) continue
+            parentOf.set(cid, w.workspaceId)
+            list.push(cid)
+          }
+          childrenIds.set(w.workspaceId, list)
+        }
+        return { byId: byId, parentOf: parentOf, childrenIds: childrenIds }
+      }, [items, childrenMap])
+
       const currentOwner = currentId && ownerOf.has(currentId) ? ownerOf.get(currentId) : null
 
       const runningIds = new Set()
@@ -709,7 +833,7 @@ window.__ModuleLoader__.load({
       const totalRunning = runningIds.size
 
       function runningCountOf(w) {
-        return w ? (runningByWorkspace.get(w.workspaceId) || 0) : 0
+        return w ? statsOf(w.workspaceId).running : 0
       }
 
       function runningBadge(count) {
@@ -740,17 +864,85 @@ window.__ModuleLoader__.load({
         }
         lastActiveByWorkspace.set(w.workspaceId, last)
       }
+
+      // 父工作区的运行标记与最近执行时间汇总整棵子树，这样运行中的子工作区在一级列表里也能一眼看到。
+      const statsByWorkspace = new Map()
+      const statsBuilding = new Set()
+      function statsOf(id) {
+        if (statsByWorkspace.has(id)) return statsByWorkspace.get(id)
+        if (statsBuilding.has(id)) return { running: 0, last: lastActiveByWorkspace.get(id) || 0, descendants: 0 }
+        statsBuilding.add(id)
+        let running = runningByWorkspace.get(id) || 0
+        let last = lastActiveByWorkspace.get(id) || 0
+        let descendants = 0
+        const kids = hierarchy.childrenIds.get(id) || EMPTY_LIST
+        for (let i = 0; i < kids.length; i += 1) {
+          const childStats = statsOf(kids[i])
+          running += childStats.running
+          if (childStats.last > last) last = childStats.last
+          descendants += 1 + childStats.descendants
+        }
+        statsBuilding.delete(id)
+        const result = { running: running, last: last, descendants: descendants }
+        statsByWorkspace.set(id, result)
+        return result
+      }
+      for (let i = 0; i < items.length; i += 1) {
+        if (items[i]) statsOf(items[i].workspaceId)
+      }
+
       const recentSortedWorkspaces = items.filter(Boolean).slice().sort(function (a, b) {
         const aRunning = runningCountOf(a) > 0 ? 1 : 0
         const bRunning = runningCountOf(b) > 0 ? 1 : 0
         if (aRunning !== bRunning) return bRunning - aRunning
-        const diff = (lastActiveByWorkspace.get(b.workspaceId) || 0) - (lastActiveByWorkspace.get(a.workspaceId) || 0)
+        const diff = (statsOf(b.workspaceId).last || 0) - (statsOf(a.workspaceId).last || 0)
         if (diff !== 0) return diff
         return (originalIndexById.get(a.workspaceId) || 0) - (originalIndexById.get(b.workspaceId) || 0)
       })
       const orderedWorkspaces = wsSortMode === 'manual'
         ? applyManualWorkspaceOrder(recentSortedWorkspaces, manualOrder)
         : recentSortedWorkspaces
+
+      const orderIndexById = new Map()
+      for (let i = 0; i < orderedWorkspaces.length; i += 1) orderIndexById.set(orderedWorkspaces[i].workspaceId, i)
+      const orderedChildrenByParent = new Map()
+      hierarchy.childrenIds.forEach(function (ids, parentId) {
+        const children = ids.slice().sort(function (a, b) {
+          return (orderIndexById.get(a) || 0) - (orderIndexById.get(b) || 0)
+        }).map(function (id) { return hierarchy.byId.get(id) }).filter(Boolean)
+        orderedChildrenByParent.set(parentId, children)
+      })
+      const rootWorkspaces = orderedWorkspaces.filter(function (w) { return !hierarchy.parentOf.has(w.workspaceId) })
+
+      function topRootId(id) {
+        let cur = id
+        let guard = 0
+        const seen = new Set()
+        while (hierarchy.parentOf.has(cur) && guard < 100) {
+          if (seen.has(cur)) break
+          seen.add(cur)
+          cur = hierarchy.parentOf.get(cur)
+          guard += 1
+        }
+        return cur
+      }
+
+      function treeLabelOf(w) {
+        if (!w) return ''
+        const parts = [labelOfWorkspace(w)]
+        let pid = hierarchy.parentOf.get(w.workspaceId)
+        let guard = 0
+        const seen = new Set([w.workspaceId])
+        while (pid && !seen.has(pid) && guard < 100) {
+          seen.add(pid)
+          const parent = hierarchy.byId.get(pid)
+          if (!parent) break
+          parts.unshift(labelOfWorkspace(parent))
+          pid = hierarchy.parentOf.get(pid)
+          guard += 1
+        }
+        return parts.join(' / ')
+      }
 
       useEffect(function () {
         writeStored(WS_SORT_KEY, wsSortMode)
@@ -759,6 +951,38 @@ window.__ModuleLoader__.load({
       useEffect(function () {
         writeStored(WS_ORDER_KEY, manualOrder)
       }, [manualOrder])
+
+      useEffect(function () {
+        writeStored(WS_CHILDREN_KEY, childrenMap)
+      }, [childrenMap])
+
+      useEffect(function () {
+        writeStored(WS_EXPANDED_KEY, Array.from(expandedIds))
+      }, [expandedIds])
+
+      // 选中的工作区若是子工作区，自动展开它的全部祖先，保证当前工作区在一级列表里可见。
+      useEffect(function () {
+        if (!selectedId || selectedId === UNGROUPED) return
+        const needed = []
+        let pid = hierarchy.parentOf.get(selectedId)
+        const seen = new Set([selectedId])
+        let guard = 0
+        while (pid && !seen.has(pid) && guard < 100) {
+          seen.add(pid)
+          needed.push(pid)
+          pid = hierarchy.parentOf.get(pid)
+          guard += 1
+        }
+        if (needed.length === 0) return
+        setExpandedIds(function (prev) {
+          let changed = false
+          for (let i = 0; i < needed.length; i += 1) if (!prev.has(needed[i])) { changed = true; break }
+          if (!changed) return prev
+          const next = new Set(prev)
+          needed.forEach(function (id) { next.add(id) })
+          return next
+        })
+      }, [selectedId, hierarchy])
 
       useEffect(function () {
         writeStored(SIDEBAR_TAB_KEY, sidebarTab)
@@ -917,6 +1141,9 @@ window.__ModuleLoader__.load({
       function commitWorkspaceDrop(moving, target) {
         const source = items.find(function (x) { return x && x.workspaceId === moving })
         if (!source || !target || moving === target.id) return
+        const movingParent = hierarchy.parentOf.get(moving) || null
+        const targetParent = hierarchy.parentOf.get(target.id) || null
+        if (movingParent !== targetParent) return
         const baseIds = orderedWorkspaces.map(function (x) { return x.workspaceId })
         const next = baseIds.filter(function (id) { return id !== moving })
         let index = next.indexOf(target.id)
@@ -938,6 +1165,7 @@ window.__ModuleLoader__.load({
         if (ev.button !== 0 || runningOnly || query.trim()) return
         const startX = ev.clientX
         const startY = ev.clientY
+        const dragParent = hierarchy.parentOf.get(w.workspaceId) || ''
         setMenu(null)
         const session = { id: w.workspaceId, active: false, target: null, dispose: null }
         let lastHint = null
@@ -959,6 +1187,7 @@ window.__ModuleLoader__.load({
           for (let i = 0; i < nodes.length; i += 1) {
             const id = nodes[i].getAttribute('data-workspace-id')
             if (id === cur.id) continue
+            if ((nodes[i].getAttribute('data-workspace-parent') || '') !== dragParent) continue
             const rect = nodes[i].getBoundingClientRect()
             const mid = rect.top + rect.height / 2
             const dist = Math.abs(e.clientY - mid)
@@ -1038,12 +1267,100 @@ window.__ModuleLoader__.load({
 
       async function doDeleteWorkspace(id) {
         setDialog(null)
+        const parentId = hierarchy.parentOf.get(id) || null
+        const promoted = (hierarchy.childrenIds.get(id) || EMPTY_LIST).length
         try {
           await api.deleteWorkspace(id)
-          if (selectedId === id) setSelectedId(null)
-          showToast('工作区已删除', 'success')
+          setChildrenMap(function (prev) {
+            const clean = sanitizeChildrenMap(prev)
+            const next = {}
+            Object.keys(clean).forEach(function (pid) {
+              if (pid === id) return
+              next[pid] = clean[pid].filter(function (cid) { return cid !== id })
+            })
+            return next
+          })
+          setExpandedIds(function (prev) {
+            if (!prev.has(id)) return prev
+            const next = new Set(prev)
+            next.delete(id)
+            return next
+          })
+          if (selectedId === id) setSelectedId(parentId)
+          showToast(promoted > 0 ? ('工作区已删除，' + promoted + ' 个子工作区已提升为一级工作区') : '工作区已删除', 'success')
         } catch (err) {
           showToast(friendlyError(err, '删除工作区失败'), 'error')
+        }
+      }
+
+      function doDetachSubWorkspace(id) {
+        setMenu(null)
+        const parentId = hierarchy.parentOf.get(id) || null
+        if (!parentId) return
+        setChildrenMap(function (prev) {
+          const clean = sanitizeChildrenMap(prev)
+          const next = {}
+          Object.keys(clean).forEach(function (pid) {
+            if (pid === id) return
+            const left = clean[pid].filter(function (cid) { return cid !== id })
+            if (left.length > 0) next[pid] = left
+          })
+          return next
+        })
+        setSelectedId(id)
+        showToast('已移出父工作区，现在是一级工作区；本地文件夹和会话都没有改动', 'success')
+      }
+
+      async function doCreateSubWorkspace(parentId, name) {
+        const parent = hierarchy.byId.get(parentId)
+        if (!parent) {
+          setDialog(null)
+          showToast('父工作区不存在，可能已被删除', 'error')
+          return
+        }
+        const parentLabel = labelOfWorkspace(parent)
+        setDialog(null)
+        let createdPath = null
+        let created = null
+        let createdByPlugin = false
+        try {
+          try {
+            createdPath = await api.createDirectory(parent.path, name)
+          } catch (dirErr) {
+            // 部分桌面宿主没有实现 directoryPicker.createDirectory；
+            // 交给本插件 Host 侧在父目录下创建一层子文件夹，随后用 DSH 原生接口登记。
+            createdPath = await api.makeLocalFolder(parent.path, name)
+            createdByPlugin = true
+          }
+          created = await api.createWorkspaceAt(createdPath)
+          const childId = created && (created.workspaceId || created.id)
+          if (!childId) throw new Error('新工作区已登记，但未取得工作区标识')
+          setChildrenMap(function (prev) {
+            const clean = sanitizeChildrenMap(prev)
+            const next = {}
+            Object.keys(clean).forEach(function (pid) {
+              next[pid] = clean[pid].filter(function (cid) { return cid !== childId })
+            })
+            const list = next[parentId] || []
+            list.push(childId)
+            next[parentId] = list
+            return next
+          })
+          setExpandedIds(function (prev) {
+            if (prev.has(parentId)) return prev
+            const next = new Set(prev)
+            next.add(parentId)
+            return next
+          })
+          setSelectedId(childId)
+          setQuery('')
+          showToast('已在「' + parentLabel + '」下创建子工作区', 'success')
+        } catch (err) {
+          if (createdByPlugin && createdPath && !created) {
+            const rolledBack = await api.removeEmptyLocalFolder(parent.path, name).catch(function () { return false })
+            showToast(rolledBack ? '登记为工作区失败，已撤销刚创建的空文件夹：' + friendlyError(err, '未知错误') : '子文件夹已创建，但登记为工作区失败：' + friendlyError(err, '未知错误'), 'error')
+          } else if (createdPath) showToast('子文件夹已创建，但登记为工作区失败：' + friendlyError(err, '未知错误'), 'error')
+          else showToast(friendlyError(err, '创建子工作区失败'), 'error')
         }
       }
 
@@ -1135,6 +1452,14 @@ window.__ModuleLoader__.load({
           const title = dialogText.trim()
           if (!title) { showToast('名称不能为空', 'error'); return }
           doRenameWorkspace(dialog.id, title)
+        } else if (dialog.type === 'new-subworkspace') {
+          const name = dialogText.trim()
+          if (!name) { showToast('文件夹名称不能为空', 'error'); return }
+          if (!isValidSubfolderName(name)) {
+            showToast('文件夹名称不能包含 \\ / : * ? " < > |，也不能是 . 或 ..', 'error')
+            return
+          }
+          doCreateSubWorkspace(dialog.id, name)
         } else if (dialog.type === 'rename-session') {
           const title = dialogText.trim()
           if (!title) { showToast('名称不能为空', 'error'); return }
@@ -1206,7 +1531,7 @@ window.__ModuleLoader__.load({
           chosenSessions = sortSessions(members, pinnedSet, statusMap)
         }
       }
-      const chosenLabel = chosen ? (chosen.pseudo ? '未分组' : labelOfWorkspace(chosen)) : ''
+      const chosenLabel = chosen ? (chosen.pseudo ? '未分组' : treeLabelOf(chosen)) : ''
 
       function openRowMenu(ev, kind, id) {
         ev.preventDefault()
@@ -1229,8 +1554,8 @@ window.__ModuleLoader__.load({
         for (let i = 0; i < orderedWorkspaces.length; i += 1) {
           const w = orderedWorkspaces[i]
           if (runningOnly && runningCountOf(w) === 0) continue
-          const label = labelOfWorkspace(w)
-          if (label.toLowerCase().indexOf(trimmedQuery) >= 0 || String(w.path || '').toLowerCase().indexOf(trimmedQuery) >= 0) {
+          const label = treeLabelOf(w)
+          if (label.toLowerCase().indexOf(trimmedQuery) >= 0 || labelOfWorkspace(w).toLowerCase().indexOf(trimmedQuery) >= 0 || String(w.path || '').toLowerCase().indexOf(trimmedQuery) >= 0) {
             searchWs.push(w)
           }
         }
@@ -1256,38 +1581,74 @@ window.__ModuleLoader__.load({
         api.openSession(s.id)
       }
 
-      const visibleWorkspaces = runningOnly
-        ? orderedWorkspaces.filter(function (w) { return runningCountOf(w) > 0 })
-        : orderedWorkspaces
       const dragEnabled = !runningOnly && !searching
-      const wsRows = visibleWorkspaces.map(function (w) {
+      const wsRows = []
+
+      function toggleWorkspaceExpanded(id) {
+        setExpandedIds(function (prev) {
+          const next = new Set(prev)
+          if (next.has(id)) next.delete(id)
+          else next.add(id)
+          return next
+        })
+      }
+
+      function makeWorkspaceRow(w, depth) {
+        const parentId = hierarchy.parentOf.get(w.workspaceId) || null
+        const parent = parentId ? hierarchy.byId.get(parentId) : null
+        const children = orderedChildrenByParent.get(w.workspaceId) || EMPTY_LIST
+        const hasChildren = children.length > 0
+        const expanded = hasChildren && (expandedIds.has(w.workspaceId) || runningOnly)
         const isSelected = Boolean(chosen && !chosen.pseudo && w.workspaceId === chosen.workspaceId)
         const label = labelOfWorkspace(w)
         const runningCount = runningCountOf(w)
-        const lastTs = lastActiveByWorkspace.get(w.workspaceId) || 0
+        const ownRunning = runningByWorkspace.get(w.workspaceId) || 0
+        const childRunning = Math.max(0, runningCount - ownRunning)
+        const stat = statsOf(w.workspaceId)
+        const lastTs = stat.last || 0
         const titleParts = [w.path || label]
-        if (runningCount > 0) titleParts.push(runningCount + ' 个会话正在运行')
+        if (parent) titleParts.push('父工作区：' + labelOfWorkspace(parent))
+        if (hasChildren) titleParts.push(children.length + ' 个直接子工作区，共 ' + stat.descendants + ' 个下级工作区')
+        if (runningCount > 0) {
+          titleParts.push(runningCount + ' 个会话正在运行' + (childRunning > 0 ? '（含子工作区 ' + childRunning + ' 个）' : ''))
+        }
         if (lastTs) titleParts.push('最近执行 ' + formatRelative(lastTs))
         if (dragEnabled) titleParts.push(wsSortMode === 'manual' ? '拖动调整顺序' : '拖动可改为手动排序')
-        let itemClass = 'wsplit-ws-item'
+        let itemClass = 'wsplit-ws-item' + (depth > 0 ? ' is-child' : '')
         if (dragId === w.workspaceId) itemClass += ' is-dragging'
         if (dropHint && dropHint.id === w.workspaceId && dragId !== w.workspaceId) itemClass += dropHint.after ? ' is-drop-after' : ' is-drop-before'
         return h('div', {
           key: w.workspaceId,
           className: itemClass,
           'data-workspace-id': w.workspaceId,
+          'data-workspace-parent': parentId || '',
+          'data-workspace-depth': String(depth),
+          style: depth > 0 ? { paddingLeft: (depth * 14) + 'px' } : undefined,
         },
           h('button', {
             type: 'button',
             className: 'wsplit-ws-row' + (isSelected ? ' is-selected' : '') + (runningCount > 0 ? ' has-running' : ''),
             title: titleParts.join(' · '),
             'aria-current': isSelected ? 'true' : undefined,
+            'aria-expanded': hasChildren ? (expanded ? 'true' : 'false') : undefined,
             'data-workspace-id': w.workspaceId,
+            'data-has-children': hasChildren ? 'true' : 'false',
             onMouseDown: dragEnabled ? function (ev) { beginWorkspaceDrag(ev, w) } : undefined,
             onClick: function () { if (!suppressClickRef.current) setSelectedId(w.workspaceId) },
             onContextMenu: function (ev) { openRowMenu(ev, 'workspace', w.workspaceId) },
           },
-            dragEnabled ? h('span', { className: 'wsplit-drag-handle', 'aria-hidden': 'true' }, h(Icon, { name: 'grip', size: 12 })) : null,
+            hasChildren ? h('span', {
+              className: 'wsplit-tree-caret' + (expanded ? ' is-expanded' : ''),
+              role: 'button',
+              tabIndex: -1,
+              title: expanded ? '收起子工作区' : '展开子工作区',
+              'aria-label': (expanded ? '收起' : '展开') + '「' + label + '」的子工作区',
+              'aria-expanded': expanded ? 'true' : 'false',
+              'data-wsplit-tree-toggle': w.workspaceId,
+              onClick: function (ev) { ev.stopPropagation(); toggleWorkspaceExpanded(w.workspaceId) },
+              onMouseDown: function (ev) { ev.stopPropagation() },
+            }, h(Icon, { name: expanded ? 'chevronDown' : 'chevronRight', size: 12 }))
+              : h('span', { className: 'wsplit-drag-handle' + (dragEnabled ? '' : ' is-static'), 'aria-hidden': 'true' }, h(Icon, { name: 'grip', size: 12 })),
             h('span', { className: 'wsplit-folder' }, h(FolderIcon)),
             h('span', { className: 'wsplit-ws-name' }, label),
             runningBadge(runningCount)
@@ -1301,7 +1662,30 @@ window.__ModuleLoader__.load({
             onClick: function (ev) { openButtonMenu(ev, 'workspace', w.workspaceId) },
           }, h(Icon, { name: 'more', size: 16 }))
         )
-      })
+      }
+
+      function appendTreeRows(list, depth, out) {
+        for (let i = 0; i < list.length; i += 1) {
+          const w = list[i]
+          const children = orderedChildrenByParent.get(w.workspaceId) || EMPTY_LIST
+          out.push(makeWorkspaceRow(w, depth))
+          if (children.length === 0) continue
+          const expanded = expandedIds.has(w.workspaceId) || runningOnly
+          if (!expanded) continue
+          const visibleChildren = runningOnly
+            ? children.filter(function (child) { return runningCountOf(child) > 0 })
+            : children
+          appendTreeRows(visibleChildren, depth + 1, out)
+        }
+      }
+
+      appendTreeRows(
+        runningOnly
+          ? rootWorkspaces.filter(function (w) { return runningCountOf(w) > 0 })
+          : rootWorkspaces,
+        0,
+        wsRows,
+      )
       if (ungroupedSorted.length > 0) {
         const isSelected = Boolean(chosen && chosen.pseudo)
         const runningCount = ungroupedRunning
@@ -1326,7 +1710,7 @@ window.__ModuleLoader__.load({
         resultRows.push(h('div', { key: 'h-ws', className: 'wsplit-section-title' }, '工作区'))
         if (searchWs.length > 0) {
           searchWs.forEach(function (w) {
-            const label = labelOfWorkspace(w)
+            const label = treeLabelOf(w)
             const runningCount = runningCountOf(w)
             resultRows.push(h('button', {
               key: 'sw-' + w.workspaceId,
@@ -1358,7 +1742,7 @@ window.__ModuleLoader__.load({
             let ownerLabel = '未分组'
             if (ownerId) {
               for (let i = 0; i < items.length; i += 1) {
-                if (items[i] && items[i].workspaceId === ownerId) { ownerLabel = labelOfWorkspace(items[i]); break }
+                if (items[i] && items[i].workspaceId === ownerId) { ownerLabel = treeLabelOf(items[i]); break }
               }
             }
             resultRows.push(h('button', {
@@ -1713,6 +2097,7 @@ window.__ModuleLoader__.load({
         } else if (menu.kind === 'workspace') {
           const w = items.find(function (x) { return x && x.workspaceId === menu.id })
           if (w) {
+            const parentIdOfThis = hierarchy.parentOf.get(w.workspaceId) || null
             const memberIds = Array.isArray(w.sessionIds) ? w.sessionIds : EMPTY_LIST
             let archivable = 0
             for (let i = 0; i < memberIds.length; i += 1) {
@@ -1726,6 +2111,18 @@ window.__ModuleLoader__.load({
                 icon: 'plus',
                 run: function () { setMenu(null); api.startSession(w.workspaceId) },
               },
+              {
+                id: 'new-subworkspace',
+                label: '新建子工作区…',
+                icon: 'folderPlus',
+                run: function () { openDialog({ type: 'new-subworkspace', id: w.workspaceId, input: '', placeholder: '子文件夹名称' }) },
+              },
+              ...(parentIdOfThis ? [{
+                id: 'detach-subworkspace',
+                label: '移出父工作区（变为一级）',
+                icon: 'chevronRight',
+                run: function () { doDetachSubWorkspace(w.workspaceId) },
+              }] : []),
               { sep: true },
               {
                 id: 'rename',
@@ -1785,6 +2182,17 @@ window.__ModuleLoader__.load({
             placeholder = '工作区名称'
             confirmLabel = '保存'
           }
+        } else if (dialog.type === 'new-subworkspace') {
+          const parent = hierarchy.byId.get(dialog.id)
+          if (parent) {
+            const childCount = (hierarchy.childrenIds.get(parent.workspaceId) || EMPTY_LIST).length
+            title = '新建子工作区'
+            desc = '将在「' + treeLabelOf(parent) + '」下创建子文件夹，并登记为它的子工作区。'
+            note = '父目录：' + parent.path + (childCount > 0 ? '（当前已有 ' + childCount + ' 个直接子工作区）' : '')
+            inputMode = true
+            placeholder = '子文件夹名称'
+            confirmLabel = '创建'
+          }
         } else if (dialog.type === 'rename-session') {
           const s = byId[dialog.id]
           if (s) {
@@ -1797,9 +2205,11 @@ window.__ModuleLoader__.load({
         } else if (dialog.type === 'delete-workspace') {
           const w = items.find(function (x) { return x && x.workspaceId === dialog.id })
           if (w) {
+            const childCount = (hierarchy.childrenIds.get(dialog.id) || EMPTY_LIST).length
             title = '删除工作区'
             desc = '确定要删除工作区「' + labelOfWorkspace(w) + '」吗？'
             note = '只会从侧栏移除这个工作区登记，不会删除本地文件；其中的会话记录也不会被删除。'
+              + (childCount > 0 ? '它下面的 ' + childCount + ' 个直接子工作区会提升为一级工作区，不会被删除。' : '')
             confirmLabel = '删除工作区'
             danger = true
           }

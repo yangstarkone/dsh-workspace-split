@@ -1,8 +1,8 @@
 {
   "name": "dsh-workspace-split",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "type": "module",
-  "description": "把侧边栏工作区与会话拆成两栏：左栏只列工作区文件名，中栏列出所选工作区的会话。",
+  "description": "把侧边栏拆成两栏：工作区可建子工作区、折叠、搜索、按最近执行或手动拖动排序并标出运行中会话；中栏只列所选工作区的会话。",
   "keywords": [
     "dsh",
     "dsh-plugin",
