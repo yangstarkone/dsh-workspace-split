@@ -524,10 +524,9 @@ window.__ModuleLoader__.load({
 .wsplit-ses-time{flex:0 0 auto;font-size:11px;line-height:16px;font-weight:400;color:var(--dsw-alias-label-tertiary,#999);font-variant-numeric:tabular-nums;white-space:nowrap}
 .wsplit-ses-item:hover .wsplit-ses-time,.wsplit-ses-item.menu-open .wsplit-ses-time{opacity:0}
 .wsplit-ses-item>.wsplit-more-btn{position:absolute;right:4px;top:4px}
-.wsplit-ses-more{appearance:none;-webkit-appearance:none;border:0;background:transparent;margin:6px 8px 0;min-height:28px;padding:4px 10px;border-radius:8px;display:flex;align-items:center;justify-content:center;gap:5px;color:var(--dsw-alias-label-secondary,#777);font:inherit;font-family:inherit;font-size:12px;line-height:18px;font-weight:500;cursor:pointer;flex:0 0 auto;transition:background-color .12s ease,color .12s ease}
+.wsplit-ses-more{appearance:none;-webkit-appearance:none;border:0;background:transparent;margin:2px auto 0;width:28px;height:24px;min-height:24px;padding:0;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;color:var(--dsw-alias-label-tertiary,#999);font:inherit;font-family:inherit;cursor:pointer;flex:0 0 auto;transition:background-color .12s ease,color .12s ease}
 .wsplit-ses-more:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05));color:var(--dsw-alias-label-primary,#1f1f1f)}
 .wsplit-ses-more:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary,#4d6bfe));outline-offset:-2px}
-.wsplit-ses-more-remain{font-size:10.5px;line-height:16px;font-weight:400;color:var(--dsw-alias-label-tertiary,#999);font-variant-numeric:tabular-nums}
 .wsplit-pin-mark{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;color:var(--dsw-alias-state-business-primary,#4d6bfe)}
 .wsplit-dot{flex:0 0 auto;width:6px;height:6px;border-radius:50%}
 .wsplit-dot.is-running{background:var(--wsplit-run,#16a34a);box-shadow:0 0 0 2px rgba(22,163,74,.18);animation:wsplit-pulse 1.4s ease-in-out infinite}
@@ -539,33 +538,33 @@ window.__ModuleLoader__.load({
 .wsplit-empty p{margin:0}
 .wsplit-empty-btn{appearance:none;-webkit-appearance:none;border:1px solid var(--dsw-alias-border-l4,rgba(0,0,0,.12));background:transparent;color:var(--dsw-alias-label-primary,#1f1f1f);font:inherit;font-size:12px;line-height:18px;border-radius:8px;padding:5px 12px;cursor:pointer}
 .wsplit-empty-btn:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05))}
-/* 二级「工作区」视图：父工作区一组 + 分割线 + 每个子工作区一组，组内独立显示普通会话额度。 */
-.wsplit-workspace-board{display:flex;flex-direction:column;gap:2px;min-width:0}
+/* 二级「工作区」视图：父工作区与每个子工作区各成一组；目录标题用带底色的文件夹栏，会话是普通文字行。 */
+.wsplit-workspace-board{display:flex;flex-direction:column;gap:7px;min-width:0;padding-top:2px}
 .wsplit-group{display:flex;flex-direction:column;gap:1px;min-width:0}
-.wsplit-group-head{display:flex;align-items:center;gap:6px;height:26px;box-sizing:border-box;padding:0 8px;flex:0 0 auto;user-select:none}
-.wsplit-parent-head{padding:0 8px 0 12px}
-.wsplit-group-label{flex:1 1 auto;min-width:0;font-size:11px;line-height:16px;font-weight:500;letter-spacing:.02em;color:var(--dsw-alias-label-tertiary,#8a8a8a);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wsplit-group-meta{flex:0 0 auto;display:inline-flex;align-items:center;gap:5px}
+.wsplit-group-head{display:flex;align-items:center;gap:2px;height:32px;box-sizing:border-box;padding:0 3px 0 6px;border-radius:9px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.045));flex:0 0 auto;min-width:0;user-select:none;transition:background-color .12s ease}
+.wsplit-group-folder{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;color:var(--dsw-alias-state-business-primary,#4d6bfe)}
+.wsplit-group-label{flex:1 1 auto;min-width:0;font-size:13px;line-height:18px;font-weight:600;color:var(--dsw-alias-label-primary,#1f1f1f);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wsplit-group-meta{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px}
 .wsplit-group-meta .wsplit-ws-run-count{height:18px}
+.wsplit-group-add{width:24px;height:24px;opacity:.72}
+.wsplit-group-add:hover,.wsplit-group-add:focus-visible{opacity:1}
 .wsplit-group-body{display:flex;flex-direction:column;gap:1px;min-width:0}
-.wsplit-group-empty{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px;box-sizing:border-box;padding:4px 10px 4px 12px;border-radius:8px;color:var(--dsw-alias-label-tertiary,#999);font-size:12px;line-height:18px;user-select:none}
+.wsplit-workspace-board .wsplit-ses-row{height:30px;font-size:12.5px;padding:0 8px 0 12px}
+.wsplit-group-empty{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px;box-sizing:border-box;padding:3px 10px 3px 12px;border-radius:8px;color:var(--dsw-alias-label-tertiary,#999);font-size:12px;line-height:18px;user-select:none}
 .wsplit-group-empty-btn{flex:0 0 auto;padding:3px 9px;font-size:11.5px;line-height:17px}
-.wsplit-group .wsplit-ses-more{margin:3px 8px 1px;min-height:26px;padding:3px 8px}
-.wsplit-workspace-divider{display:flex;align-items:center;gap:8px;margin:8px 8px 4px;color:var(--dsw-alias-label-tertiary,#8a8a8a);font-size:11px;line-height:16px;font-weight:500;letter-spacing:.02em;user-select:none;flex:0 0 auto}
-.wsplit-workspace-divider::before,.wsplit-workspace-divider::after{content:"";flex:1 1 auto;height:1px;background:var(--dsw-alias-border-l4,rgba(0,0,0,.1))}
-.wsplit-workspace-divider>span{flex:0 0 auto;white-space:nowrap}
-.wsplit-child-group{position:relative;display:flex;flex-direction:column;gap:1px;min-width:0;margin-top:1px}
+.wsplit-group .wsplit-ses-more{margin:0 auto 1px}
+.wsplit-child-group{position:relative;display:flex;flex-direction:column;gap:1px;min-width:0;margin-left:6px}
 .wsplit-child-group.is-dragging{opacity:.42}
 .wsplit-child-group.is-drop-before::before,.wsplit-child-group.is-drop-after::after{content:"";position:absolute;left:6px;right:6px;height:2px;border-radius:2px;background:var(--dsw-alias-state-business-primary,#4d6bfe);z-index:3;pointer-events:none}
 .wsplit-child-group.is-drop-before::before{top:-2px}
 .wsplit-child-group.is-drop-after::after{bottom:-2px}
 .wsplit-mid.is-ws-dragging,.wsplit-mid.is-ws-dragging *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}
-.wsplit-child-head{display:flex;align-items:center;gap:1px;height:32px;box-sizing:border-box;padding:0 2px 0 4px;border-radius:8px;flex:0 0 auto;min-width:0;transition:background-color .12s ease}
-.wsplit-child-head:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.04))}
-.wsplit-child-title{appearance:none;-webkit-appearance:none;border:0;background:transparent;font:inherit;font-size:12.5px;line-height:18px;font-weight:500;color:var(--dsw-alias-label-primary,#1f1f1f);text-align:left;display:flex;align-items:center;gap:7px;flex:1 1 auto;min-width:0;height:30px;padding:0 4px;border-radius:7px;cursor:pointer}
+.wsplit-child-head{display:flex;align-items:center;gap:1px;height:32px;box-sizing:border-box;padding:0 2px;border-radius:9px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.045));flex:0 0 auto;min-width:0;transition:background-color .12s ease}
+.wsplit-group-head:hover,.wsplit-child-head:hover{background:var(--dsw-alias-interactive-bg-active,rgba(0,0,0,.075))}
+.wsplit-child-title{appearance:none;-webkit-appearance:none;border:0;background:transparent;font:inherit;font-size:13px;line-height:18px;font-weight:600;color:var(--dsw-alias-label-primary,#1f1f1f);text-align:left;display:flex;align-items:center;gap:7px;flex:1 1 auto;min-width:0;height:30px;padding:0 4px;border-radius:7px;cursor:pointer}
 .wsplit-child-title:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary,#4d6bfe));outline-offset:-2px}
-.wsplit-child-title.has-current .wsplit-folder{color:var(--dsw-alias-state-business-primary,#4d6bfe)}
-.wsplit-child-title.is-collapsed{color:var(--dsw-alias-label-secondary,#666);font-weight:400}
+.wsplit-child-title .wsplit-folder{color:var(--dsw-alias-state-business-primary,#4d6bfe)}
+.wsplit-child-title.is-collapsed{color:var(--dsw-alias-label-secondary,#666);font-weight:500}
 .wsplit-child-caret{width:16px;height:24px;margin:0 -1px 0 -1px}
 .wsplit-child-title .wsplit-drag-handle{opacity:.5}
 .wsplit-child-head:hover .wsplit-drag-handle,.wsplit-child-head:focus-within .wsplit-drag-handle{opacity:1;color:var(--dsw-alias-label-secondary,#666)}
@@ -573,10 +572,10 @@ window.__ModuleLoader__.load({
 .wsplit-child-add{width:24px;height:24px}
 .wsplit-child-more{opacity:.55}
 .wsplit-child-head:hover .wsplit-child-more,.wsplit-child-head:focus-within .wsplit-child-more{opacity:1}
-.wsplit-child-body{display:flex;flex-direction:column;gap:1px;padding-left:12px;min-width:0}
+.wsplit-child-body{display:flex;flex-direction:column;gap:1px;padding-left:10px;min-width:0}
 .wsplit-child-body[hidden]{display:none}
-.wsplit-child-body .wsplit-ses-row{padding-left:14px}
-.wsplit-child-body .wsplit-group-empty{padding-left:14px}
+.wsplit-child-body .wsplit-ses-row{padding-left:12px}
+.wsplit-child-body .wsplit-group-empty{padding-left:12px}
 .wsplit-menu{position:fixed;z-index:1000;min-width:192px;box-sizing:border-box;padding:5px;border-radius:10px;background:var(--dsw-alias-bg-layer-2,#ffffff);border:1px solid var(--dsw-alias-border-l4,rgba(0,0,0,.1));box-shadow:0 8px 28px rgba(0,0,0,.16),0 2px 6px rgba(0,0,0,.06);color:var(--dsw-alias-label-primary,#1f1f1f);font-family:inherit;-webkit-font-smoothing:antialiased}
 .wsplit-menu-item{appearance:none;-webkit-appearance:none;border:0;background:transparent;display:flex;align-items:center;gap:9px;width:100%;height:30px;padding:0 9px;border-radius:6px;font:inherit;font-size:13px;line-height:20px;color:var(--dsw-alias-label-primary,#1f1f1f);text-align:left;cursor:pointer;white-space:nowrap}
 .wsplit-menu-item:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06))}
@@ -2279,9 +2278,7 @@ window.__ModuleLoader__.load({
           'data-wsplit-group-more': groupId,
           onClick: function () { loadMoreGroup(groupId) },
         },
-          h(Icon, { name: 'chevronDown', size: 12 }),
-          h('span', null, '更多'),
-          h('span', { className: 'wsplit-ses-more-remain' }, '还有 ' + remaining + ' 个')
+          h(Icon, { name: 'chevronDown', size: 14 })
         )
       }
 
@@ -2345,9 +2342,7 @@ window.__ModuleLoader__.load({
         'data-wsplit-sessions-more': 'true',
         onClick: loadMoreSessions,
       },
-        h(Icon, { name: 'chevronDown', size: 12 }),
-        h('span', null, '更多'),
-        h('span', { className: 'wsplit-ses-more-remain' }, '还有 ' + globalRemaining + ' 个')
+        h(Icon, { name: 'chevronDown', size: 14 })
       ) : null
 
       const boardNodes = []
@@ -2391,19 +2386,20 @@ window.__ModuleLoader__.load({
               className: 'wsplit-group-head wsplit-parent-head',
               'data-wsplit-group-head': parentGroup.id,
             },
-              h('span', { className: 'wsplit-group-label' }, chosen.pseudo ? '未分组会话' : '父工作区会话'),
-              h('span', { className: 'wsplit-group-meta' }, unreadBadge(ownUnread), runningBadge(ownRunning))
+              h('span', { className: 'wsplit-group-folder', 'aria-hidden': 'true' }, h(FolderIcon)),
+              h('span', { className: 'wsplit-group-label' }, chosenLabel),
+              h('span', { className: 'wsplit-group-meta' }, unreadBadge(ownUnread), runningBadge(ownRunning)),
+              chosen.pseudo ? null : h('button', {
+                type: 'button',
+                className: 'wsplit-icon-btn wsplit-group-add',
+                title: '在「' + chosenLabel + '」新建会话',
+                'aria-label': '在父工作区「' + chosenLabel + '」新建会话',
+                'data-wsplit-group-new-session': chosen.workspaceId,
+                onClick: function (ev) { ev.stopPropagation(); api.startSession(chosen.workspaceId) },
+              }, h(PlusIcon))
             ),
             h('div', { className: 'wsplit-group-body', 'data-wsplit-group-body': parentGroup.id }, parentBody)
           ))
-        }
-        if (childGroups.length > 0) {
-          boardNodes.push(h('div', {
-            key: 'children-divider',
-            className: 'wsplit-workspace-divider',
-            role: 'separator',
-            'data-wsplit-workspace-divider': 'true',
-          }, h('span', null, '子工作区 · ' + childGroups.length)))
         }
         childGroups.forEach(function (entry) {
           const ws = entry.workspace
