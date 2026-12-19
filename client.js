@@ -16,6 +16,8 @@ window.__ModuleLoader__.load({
     const WS_EXPANDED_KEY = 'dsh-workspace-split.expanded.v1'
     const SIDEBAR_TAB_KEY = 'dsh-workspace-split.sidebar-tab.v1'
     const MID_OPEN_KEY = 'dsh-workspace-split.mid-open.v1'
+    const SESSION_SCOPE_KEY = 'dsh-workspace-split.session-scope.v1'
+    const SESSION_PAGE_SIZE = 10
 
     function readStored(key, fallback) {
       try {
@@ -319,6 +321,15 @@ window.__ModuleLoader__.load({
       })
     }
 
+    // 二级会话栏的「全局 / 工作区」两种视图都严格按时间倒序：最新的在最前。
+    function sortSessionsByTime(list) {
+      return list.slice().sort(function (a, b) {
+        const diff = toTime(b.updatedAt) - toTime(a.updatedAt)
+        if (diff !== 0) return diff
+        return String(a.id).localeCompare(String(b.id))
+      })
+    }
+
     function applyManualWorkspaceOrder(recentSorted, manualOrder) {
       if (!Array.isArray(manualOrder) || manualOrder.length === 0) return recentSorted.slice()
       const byId = new Map()
@@ -471,19 +482,37 @@ window.__ModuleLoader__.load({
 .wsplit-mid-headtext{min-width:0;flex:1 1 auto;display:flex;flex-direction:column;gap:1px;padding-top:2px}
 .wsplit-mid-title{font-size:14px;font-weight:600;line-height:20px;color:var(--dsw-alias-label-primary,#1f1f1f);user-select:none}
 .wsplit-mid-sub{font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary,#8a8a8a);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;user-select:none}
+.wsplit-mid-scopes{display:flex;align-items:center;gap:2px;margin:0 10px 8px;padding:2px;border-radius:8px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05));flex:0 0 auto}
+.wsplit-scope-btn{appearance:none;-webkit-appearance:none;border:0;background:transparent;flex:1 1 0;min-width:0;height:26px;padding:0 8px;border-radius:6px;color:var(--dsw-alias-label-secondary,#666);font:inherit;font-family:inherit;font-size:12px;line-height:18px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;transition:background-color .12s ease,color .12s ease,box-shadow .12s ease}
+.wsplit-scope-btn:hover:not(.is-active){color:var(--dsw-alias-label-primary,#1f1f1f)}
+.wsplit-scope-btn.is-active{background:var(--dsw-alias-bg-layer-2,#ffffff);color:var(--dsw-alias-label-primary,#1f1f1f);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.wsplit-scope-btn:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary,#4d6bfe));outline-offset:1px}
+.wsplit-scope-count{font-size:10.5px;line-height:14px;font-weight:500;color:var(--dsw-alias-label-tertiary,#999);font-variant-numeric:tabular-nums}
 .wsplit-sessions{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding:2px 8px 16px;display:flex;flex-direction:column;gap:1px;scrollbar-width:none;-ms-overflow-style:none}
 .wsplit-ses-item{position:relative;display:flex;flex:0 0 auto;min-width:0}
 .wsplit-ses-row{appearance:none;-webkit-appearance:none;border:0;background:transparent;display:flex;align-items:center;gap:7px;height:32px;padding:0 8px 0 12px;border-radius:8px;font:inherit;font-size:13px;line-height:20px;color:var(--dsw-alias-label-secondary,#555);cursor:pointer;text-align:left;flex:1 1 auto;min-width:0;width:100%;box-sizing:border-box;transition:background-color .12s ease,color .12s ease}
 .wsplit-ses-row:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05));color:var(--dsw-alias-label-primary,#1f1f1f)}
 .wsplit-ses-row.is-active{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06));color:var(--dsw-alias-label-primary,#1f1f1f);font-weight:500;box-shadow:inset 2px 0 0 var(--dsw-alias-state-business-primary,#4d6bfe)}
+.wsplit-ses-row.is-global{height:auto;min-height:48px;padding-top:6px;padding-bottom:6px}
+.wsplit-ses-item.is-global>.wsplit-more-btn{top:11px}
+.wsplit-ses-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.wsplit-ses-line{display:flex;align-items:center;gap:6px;min-width:0}
 .wsplit-ses-title{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wsplit-ses-origin{display:flex;align-items:center;gap:4px;min-width:0;font-size:10.5px;line-height:14px;font-weight:400;color:var(--dsw-alias-label-tertiary,#999)}
+.wsplit-ses-origin-icon{display:inline-flex;flex:0 0 auto;opacity:.85}
+.wsplit-ses-origin-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wsplit-ses-time{flex:0 0 auto;font-size:11px;line-height:16px;font-weight:400;color:var(--dsw-alias-label-tertiary,#999);font-variant-numeric:tabular-nums;white-space:nowrap}
 .wsplit-ses-item:hover .wsplit-ses-time,.wsplit-ses-item.menu-open .wsplit-ses-time{opacity:0}
 .wsplit-ses-item>.wsplit-more-btn{position:absolute;right:4px;top:4px}
+.wsplit-ses-more{appearance:none;-webkit-appearance:none;border:0;background:transparent;margin:6px 8px 0;min-height:28px;padding:4px 10px;border-radius:8px;display:flex;align-items:center;justify-content:center;gap:5px;color:var(--dsw-alias-label-secondary,#777);font:inherit;font-family:inherit;font-size:12px;line-height:18px;font-weight:500;cursor:pointer;flex:0 0 auto;transition:background-color .12s ease,color .12s ease}
+.wsplit-ses-more:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05));color:var(--dsw-alias-label-primary,#1f1f1f)}
+.wsplit-ses-more:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary,#4d6bfe));outline-offset:-2px}
+.wsplit-ses-more-remain{font-size:10.5px;line-height:16px;font-weight:400;color:var(--dsw-alias-label-tertiary,#999);font-variant-numeric:tabular-nums}
 .wsplit-pin-mark{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;color:var(--dsw-alias-state-business-primary,#4d6bfe)}
 .wsplit-dot{flex:0 0 auto;width:6px;height:6px;border-radius:50%}
 .wsplit-dot.is-running{background:var(--wsplit-run,#16a34a);box-shadow:0 0 0 2px rgba(22,163,74,.18);animation:wsplit-pulse 1.4s ease-in-out infinite}
 .wsplit-dot.is-unread{background:var(--dsw-alias-state-business-primary,#4d6bfe)}
+.wsplit-ws-unread{box-shadow:0 0 0 2px rgba(77,107,254,.14);margin-left:1px}
 .wsplit-dot.is-failed{background:var(--dsw-alias-state-error-primary,#e5484d)}
 @keyframes wsplit-pulse{0%,100%{opacity:.35}50%{opacity:1}}
 .wsplit-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:44px 16px;color:var(--dsw-alias-label-tertiary,#999);font-size:12px;line-height:18px;text-align:center;user-select:none}
@@ -821,6 +850,11 @@ window.__ModuleLoader__.load({
       const [midOpen, setMidOpen] = useState(function () {
         return readStored(MID_OPEN_KEY, true) !== false
       })
+      const [sessionScope, setSessionScope] = useState(function () {
+        const saved = readStored(SESSION_SCOPE_KEY, 'workspace')
+        return saved === 'global' ? 'global' : 'workspace'
+      })
+      const [sessionLimit, setSessionLimit] = useState(SESSION_PAGE_SIZE)
 
       // 原生侧栏的大号「新会话」按钮和一级插件导航仍由宿主渲染在自定义区旁边。
       // 用同步 layout effect 给它们打隐藏标记，并在宿主重渲染把它们换回来时立即补标，
@@ -961,6 +995,8 @@ window.__ModuleLoader__.load({
       const runningIds = new Set()
       const runningByWorkspace = new Map()
       let ungroupedRunning = 0
+      const unreadByWorkspace = new Map()
+      let ungroupedUnread = 0
       for (let i = 0; i < sessionIds.length; i += 1) {
         const id = sessionIds[i]
         const s = byId[id]
@@ -971,6 +1007,19 @@ window.__ModuleLoader__.load({
           runningByWorkspace.set(owner, (runningByWorkspace.get(owner) || 0) + 1)
         } else {
           ungroupedRunning += 1
+        }
+      }
+      for (let i = 0; i < sessionIds.length; i += 1) {
+        const id = sessionIds[i]
+        const s = byId[id]
+        if (!isOrdinary(s) || archivedSet.has(id) || runningIds.has(id)) continue
+        const status = statusMap ? statusMap.get(id) : null
+        if (!status || !status.completionUnread || status.completionFailed) continue
+        if (ownerOf.has(id)) {
+          const owner = ownerOf.get(id)
+          unreadByWorkspace.set(owner, (unreadByWorkspace.get(owner) || 0) + 1)
+        } else {
+          ungroupedUnread += 1
         }
       }
       const totalRunning = runningIds.size
@@ -1013,20 +1062,22 @@ window.__ModuleLoader__.load({
       const statsBuilding = new Set()
       function statsOf(id) {
         if (statsByWorkspace.has(id)) return statsByWorkspace.get(id)
-        if (statsBuilding.has(id)) return { running: 0, last: lastActiveByWorkspace.get(id) || 0, descendants: 0 }
+        if (statsBuilding.has(id)) return { running: 0, last: lastActiveByWorkspace.get(id) || 0, descendants: 0, unread: 0 }
         statsBuilding.add(id)
         let running = runningByWorkspace.get(id) || 0
+        let unread = unreadByWorkspace.get(id) || 0
         let last = lastActiveByWorkspace.get(id) || 0
         let descendants = 0
         const kids = hierarchy.childrenIds.get(id) || EMPTY_LIST
         for (let i = 0; i < kids.length; i += 1) {
           const childStats = statsOf(kids[i])
           running += childStats.running
+          unread += childStats.unread || 0
           if (childStats.last > last) last = childStats.last
           descendants += 1 + childStats.descendants
         }
         statsBuilding.delete(id)
-        const result = { running: running, last: last, descendants: descendants }
+        const result = { running: running, last: last, descendants: descendants, unread: unread }
         statsByWorkspace.set(id, result)
         return result
       }
@@ -1136,6 +1187,10 @@ window.__ModuleLoader__.load({
       }, [midOpen])
 
       useEffect(function () {
+        writeStored(SESSION_SCOPE_KEY, sessionScope)
+      }, [sessionScope])
+
+      useEffect(function () {
         const onResize = function () { setViewportWidth(window.innerWidth) }
         window.addEventListener('resize', onResize)
         return function () { window.removeEventListener('resize', onResize) }
@@ -1144,6 +1199,10 @@ window.__ModuleLoader__.load({
       useEffect(function () {
         if (currentOwner) setSelectedId(currentOwner)
       }, [currentOwner])
+
+      useEffect(function () {
+        if (sessionScope === 'workspace') setSessionLimit(SESSION_PAGE_SIZE)
+      }, [sessionScope, selectedId, currentOwner])
 
       useEffect(function () {
         if (runningOnly && totalRunning === 0) setRunningOnly(false)
@@ -1722,11 +1781,18 @@ window.__ModuleLoader__.load({
         const s = byId[id]
         if (isVisibleSession(s, currentId, archivedSet)) ungrouped.push(s)
       }
-      const ungroupedSorted = sortSessions(
+      const ungroupedSorted = sortSessionsByTime(
         runningOnly ? ungrouped.filter(function (s) { return runningIds.has(s.id) }) : ungrouped,
-        pinnedSet,
-        statusMap,
       )
+
+      const globalMembers = []
+      for (let i = 0; i < sessionIds.length; i += 1) {
+        const s = byId[sessionIds[i]]
+        if (!isVisibleSession(s, currentId, archivedSet)) continue
+        if (runningOnly && !runningIds.has(s.id)) continue
+        globalMembers.push(s)
+      }
+      const globalSessions = sortSessionsByTime(globalMembers)
 
       let chosen = null
       if (selectedId === UNGROUPED && ungroupedSorted.length > 0) {
@@ -1768,7 +1834,7 @@ window.__ModuleLoader__.load({
             const s = byId[memberIds[i]]
             if (isVisibleSession(s, currentId, archivedSet) && (!runningOnly || runningIds.has(s.id))) members.push(s)
           }
-          chosenSessions = sortSessions(members, pinnedSet, statusMap)
+          chosenSessions = sortSessionsByTime(members)
         }
       }
       const chosenLabel = chosen ? (chosen.pseudo ? '未分组' : treeLabelOf(chosen)) : ''
@@ -1821,6 +1887,23 @@ window.__ModuleLoader__.load({
         api.openSession(s.id)
       }
 
+      function chooseSessionScope(next) {
+        setSessionScope(next === 'global' ? 'global' : 'workspace')
+        setSessionLimit(SESSION_PAGE_SIZE)
+      }
+
+      function loadMoreSessions() {
+        setSessionLimit(function (count) { return count + SESSION_PAGE_SIZE })
+      }
+
+      // 用户主动点左侧工作区：切到「工作区」筛选并展示该工作区的会话。
+      // 全局模式下点会话只点亮来源工作区，不离开全局列表。
+      function chooseWorkspace(id) {
+        setSelectedId(id)
+        setSessionScope('workspace')
+        setSessionLimit(SESSION_PAGE_SIZE)
+      }
+
       const dragEnabled = !runningOnly && !searching
       const wsRows = []
 
@@ -1845,6 +1928,7 @@ window.__ModuleLoader__.load({
         const ownRunning = runningByWorkspace.get(w.workspaceId) || 0
         const childRunning = Math.max(0, runningCount - ownRunning)
         const stat = statsOf(w.workspaceId)
+        const unreadCount = stat.unread || 0
         const lastTs = stat.last || 0
         const titleParts = [w.path || label]
         if (parent) titleParts.push('父工作区：' + labelOfWorkspace(parent))
@@ -1852,6 +1936,7 @@ window.__ModuleLoader__.load({
         if (runningCount > 0) {
           titleParts.push(runningCount + ' 个会话正在运行' + (childRunning > 0 ? '（含子工作区 ' + childRunning + ' 个）' : ''))
         }
+        if (unreadCount > 0) titleParts.push(unreadCount + ' 个会话有新回复')
         if (lastTs) titleParts.push('最近执行 ' + formatRelative(lastTs))
         if (dragEnabled) titleParts.push(wsSortMode === 'manual' ? '拖动调整顺序' : '拖动可改为手动排序')
         let itemClass = 'wsplit-ws-item' + (depth > 0 ? ' is-child' : '')
@@ -1874,7 +1959,7 @@ window.__ModuleLoader__.load({
             'data-workspace-id': w.workspaceId,
             'data-has-children': hasChildren ? 'true' : 'false',
             onMouseDown: dragEnabled ? function (ev) { beginWorkspaceDrag(ev, w) } : undefined,
-            onClick: function () { if (!suppressClickRef.current) setSelectedId(w.workspaceId) },
+            onClick: function () { if (!suppressClickRef.current) chooseWorkspace(w.workspaceId) },
             onContextMenu: function (ev) { openRowMenu(ev, 'workspace', w.workspaceId) },
           },
             hasChildren ? h('span', {
@@ -1892,6 +1977,13 @@ window.__ModuleLoader__.load({
             h('span', { className: 'wsplit-drag-handle' + (dragEnabled ? '' : ' is-static'), 'aria-hidden': 'true' }, h(Icon, { name: 'grip', size: 12 })),
             h('span', { className: 'wsplit-folder' }, h(FolderIcon)),
             h('span', { className: 'wsplit-ws-name' }, label),
+            unreadCount > 0 ? h('span', {
+              className: 'wsplit-dot is-unread wsplit-ws-unread',
+              role: 'img',
+              'aria-label': unreadCount + ' 个会话有新回复',
+              title: unreadCount + ' 个会话有新回复',
+              'data-wsplit-workspace-unread': String(unreadCount),
+            }) : null,
             runningBadge(runningCount)
           ),
           h('button', {
@@ -1930,16 +2022,24 @@ window.__ModuleLoader__.load({
       if (ungroupedSorted.length > 0) {
         const isSelected = Boolean(chosen && chosen.pseudo)
         const runningCount = ungroupedRunning
+        const unreadCount = ungroupedUnread
         wsRows.push(h('div', { key: UNGROUPED, className: 'wsplit-ws-item' },
           h('button', {
             type: 'button',
             className: 'wsplit-ws-row is-pseudo' + (isSelected ? ' is-selected' : '') + (runningCount > 0 ? ' has-running' : ''),
-            title: '未归入工作区的会话' + (runningCount > 0 ? ' · ' + runningCount + ' 个会话正在运行' : ''),
+            title: '未归入工作区的会话' + (runningCount > 0 ? ' · ' + runningCount + ' 个会话正在运行' : '') + (unreadCount > 0 ? ' · ' + unreadCount + ' 个会话有新回复' : ''),
             'aria-current': isSelected ? 'true' : undefined,
-            onClick: function () { setSelectedId(UNGROUPED) },
+            onClick: function () { chooseWorkspace(UNGROUPED) },
           },
             h('span', { className: 'wsplit-folder' }, h(FolderIcon)),
             h('span', { className: 'wsplit-ws-name' }, '未分组'),
+            unreadCount > 0 ? h('span', {
+              className: 'wsplit-dot is-unread wsplit-ws-unread',
+              role: 'img',
+              'aria-label': unreadCount + ' 个会话有新回复',
+              title: unreadCount + ' 个会话有新回复',
+              'data-wsplit-workspace-unread': String(unreadCount),
+            }) : null,
             runningBadge(runningCount)
           )
         ))
@@ -1953,17 +2053,25 @@ window.__ModuleLoader__.load({
           searchWs.forEach(function (w) {
             const label = treeLabelOf(w)
             const runningCount = runningCountOf(w)
+            const unreadCount = statsOf(w.workspaceId).unread || 0
             resultRows.push(h('button', {
               key: 'sw-' + w.workspaceId,
               type: 'button',
               className: 'wsplit-ws-row wsplit-search-ws' + (runningCount > 0 ? ' has-running' : ''),
-              title: (w.path || label) + (runningCount > 0 ? ' · ' + runningCount + ' 个会话正在运行' : ''),
+              title: (w.path || label) + (runningCount > 0 ? ' · ' + runningCount + ' 个会话正在运行' : '') + (unreadCount > 0 ? ' · ' + unreadCount + ' 个会话有新回复' : ''),
               'data-search-workspace-id': w.workspaceId,
-              onClick: function () { setSelectedId(w.workspaceId); setQuery('') },
+              onClick: function () { chooseWorkspace(w.workspaceId); setQuery('') },
               onContextMenu: function (ev) { openRowMenu(ev, 'workspace', w.workspaceId) },
             },
               h('span', { className: 'wsplit-folder' }, h(FolderIcon)),
               h('span', { className: 'wsplit-ws-name' }, label),
+              unreadCount > 0 ? h('span', {
+                className: 'wsplit-dot is-unread wsplit-ws-unread',
+                role: 'img',
+                'aria-label': unreadCount + ' 个会话有新回复',
+                title: unreadCount + ' 个会话有新回复',
+                'data-wsplit-workspace-unread': String(unreadCount),
+              }) : null,
               runningBadge(runningCount)
             ))
           })
@@ -2012,7 +2120,12 @@ window.__ModuleLoader__.load({
         listNode = wsRows.length > 0 ? wsRows : h('div', { className: 'wsplit-ws-empty' }, runningOnly ? '没有正在运行会话的工作区' : '暂无工作区')
       }
 
-      const sessionRows = chosenSessions.map(function (s) {
+      const isGlobalScope = sessionScope === 'global'
+      const shownSessions = isGlobalScope ? globalSessions : chosenSessions
+      const visibleSessions = shownSessions.slice(0, sessionLimit)
+      const remainingSessions = Math.max(0, shownSessions.length - visibleSessions.length)
+
+      const sessionRows = visibleSessions.map(function (s) {
         const isActive = s.id === currentId
         const title = titleOf(s)
         const pinned = pinnedSet.has(s.id)
@@ -2023,20 +2136,36 @@ window.__ModuleLoader__.load({
         let dotLabel = null
         if (!running && status && status.completionFailed) { dotClass = 'is-failed'; dotLabel = '上次运行失败' }
         else if (!running && status && status.completionUnread) { dotClass = 'is-unread'; dotLabel = '有新回复' }
-        return h('div', { key: s.id, className: 'wsplit-ses-item' + (menuOpen ? ' menu-open' : '') },
+        const ownerId = ownerOf.has(s.id) ? ownerOf.get(s.id) : null
+        const ownerWs = ownerId ? hierarchy.byId.get(ownerId) : null
+        const ownerLabel = ownerWs ? treeLabelOf(ownerWs) : '未分组'
+        const openThis = function () {
+          if (isGlobalScope) setSelectedId(ownerId || UNGROUPED)
+          api.openSession(s.id)
+        }
+        return h('div', { key: s.id, className: 'wsplit-ses-item' + (isGlobalScope ? ' is-global' : '') + (menuOpen ? ' menu-open' : '') },
           h('button', {
             type: 'button',
-            className: 'wsplit-ses-row' + (isActive ? ' is-active' : ''),
-            title: title,
+            className: 'wsplit-ses-row' + (isGlobalScope ? ' is-global' : '') + (isActive ? ' is-active' : ''),
+            title: title + (isGlobalScope ? ' · 来自工作区：' + ownerLabel : ''),
             'aria-current': isActive ? 'true' : undefined,
             'data-session-id': s.id,
-            onClick: function () { api.openSession(s.id) },
+            'data-session-workspace-id': ownerId || UNGROUPED,
+            onClick: openThis,
             onContextMenu: function (ev) { openRowMenu(ev, 'session', s.id) },
           },
             pinned ? h('span', { className: 'wsplit-pin-mark', title: '已置顶' }, h(Icon, { name: 'pin', size: 11 })) : null,
-            h('span', { className: 'wsplit-ses-title' }, title),
-            running ? h('span', { className: 'wsplit-running-tag', role: 'img', 'aria-label': '运行中', title: '正在运行' }, h('span', { className: 'wsplit-run-pulse' }), '运行中') : null,
-            dotClass ? h('span', { className: 'wsplit-dot ' + dotClass, role: 'img', 'aria-label': dotLabel, title: dotLabel }) : null,
+            h('span', { className: 'wsplit-ses-main' },
+              h('span', { className: 'wsplit-ses-line' },
+                h('span', { className: 'wsplit-ses-title' }, title),
+                running ? h('span', { className: 'wsplit-running-tag', role: 'img', 'aria-label': '运行中', title: '正在运行' }, h('span', { className: 'wsplit-run-pulse' }), '运行中') : null,
+                dotClass ? h('span', { className: 'wsplit-dot ' + dotClass, role: 'img', 'aria-label': dotLabel, title: dotLabel }) : null
+              ),
+              isGlobalScope ? h('span', { className: 'wsplit-ses-origin', title: '来自工作区：' + ownerLabel },
+                h('span', { className: 'wsplit-ses-origin-icon' }, h(Icon, { name: 'folder', size: 11 })),
+                h('span', { className: 'wsplit-ses-origin-text' }, ownerLabel)
+              ) : null
+            ),
             h('span', { className: 'wsplit-ses-time' }, formatRelative(s.updatedAt))
           ),
           h('button', {
@@ -2050,17 +2179,36 @@ window.__ModuleLoader__.load({
         )
       })
 
+      const moreSessionsNode = remainingSessions > 0 ? h('button', {
+        key: 'sessions-more',
+        type: 'button',
+        className: 'wsplit-ses-more',
+        title: '再加载 ' + Math.min(SESSION_PAGE_SIZE, remainingSessions) + ' 个会话，还剩 ' + remainingSessions + ' 个',
+        'aria-label': '加载更多会话，还剩 ' + remainingSessions + ' 个',
+        'data-wsplit-sessions-more': 'true',
+        onClick: loadMoreSessions,
+      },
+        h(Icon, { name: 'chevronDown', size: 12 }),
+        h('span', null, '更多'),
+        h('span', { className: 'wsplit-ses-more-remain' }, '还有 ' + remainingSessions + ' 个')
+      ) : null
+
+      const shownCount = shownSessions.length
       let emptyNode = null
-      if (chosenSessions.length === 0) {
+      if (shownCount === 0) {
+        const emptyText = isGlobalScope
+          ? (runningOnly ? '没有正在运行的会话' : '还没有会话')
+          : (runningOnly ? '这个工作区没有正在运行的会话' : (chosen ? '这个工作区还没有会话' : '还没有工作区'))
         emptyNode = h('div', { className: 'wsplit-empty' },
-          h('p', null, runningOnly ? '这个工作区没有正在运行的会话' : (chosen ? '这个工作区还没有会话' : '还没有工作区')),
-          chosen && !chosen.pseudo ? h('button', {
+          h('p', null, emptyText),
+          !isGlobalScope && chosen && !chosen.pseudo ? h('button', {
             type: 'button',
             className: 'wsplit-empty-btn',
             onClick: function () { api.startSession(chosen.workspaceId) },
           }, '新建会话') : null
         )
       }
+      const sessionListNodes = emptyNode ? emptyNode : sessionRows.concat(moreSessionsNode ? [moreSessionsNode] : [])
 
       const panelEntries = wide ? api.listPanels() : EMPTY_LIST
       const tabsNode = wide ? h('div', {
@@ -2176,7 +2324,7 @@ window.__ModuleLoader__.load({
                 'aria-label': '正在运行的会话 ' + totalRunning + ' 个，点击' + (runningOnly ? '显示全部' : '只看运行中的会话'),
                 'aria-pressed': runningOnly ? 'true' : 'false',
                 'data-wsplit-running-filter': 'true',
-                onClick: function () { setRunningOnly(function (v) { return !v }) },
+                onClick: function () { setRunningOnly(function (v) { return !v }); setSessionLimit(SESSION_PAGE_SIZE) },
               },
                 h('span', { className: 'wsplit-run-pulse' }),
                 totalRunning + ' 运行中'
@@ -2217,6 +2365,43 @@ window.__ModuleLoader__.load({
         )
       )
 
+      const scopeTabsNode = h('div', {
+        className: 'wsplit-mid-scopes',
+        role: 'tablist',
+        'aria-label': '会话筛选',
+        'data-wsplit-session-scopes': 'true',
+      },
+        h('button', {
+          type: 'button',
+          role: 'tab',
+          id: 'wsplit-session-scope-global',
+          className: 'wsplit-scope-btn' + (isGlobalScope ? ' is-active' : ''),
+          'aria-selected': isGlobalScope ? 'true' : 'false',
+          'aria-controls': 'wsplit-sessions-panel',
+          title: '显示所有工作区的会话，按时间从新到旧，每次最多 10 个',
+          'data-wsplit-session-scope': 'global',
+          onClick: function () { chooseSessionScope('global') },
+        }, '全局'),
+        h('button', {
+          type: 'button',
+          role: 'tab',
+          id: 'wsplit-session-scope-workspace',
+          className: 'wsplit-scope-btn' + (!isGlobalScope ? ' is-active' : ''),
+          'aria-selected': !isGlobalScope ? 'true' : 'false',
+          'aria-controls': 'wsplit-sessions-panel',
+          title: '显示左侧选中工作区的会话，按时间从新到旧，每次最多 10 个',
+          'data-wsplit-session-scope': 'workspace',
+          onClick: function () { chooseSessionScope('workspace') },
+        }, '工作区')
+      )
+      const midSubLabel = isGlobalScope
+        ? ('全部工作区 · ' + globalSessions.length + ' 个会话')
+        : (chosenLabel || '—')
+      const midSubTitle = isGlobalScope
+        ? '全部工作区的会话，按更新时间从新到旧'
+        : (chosen && !chosen.pseudo && chosen.path ? chosen.path : '')
+      const sessionsAriaLabel = isGlobalScope ? '全部工作区的会话' : ((chosenLabel || '') + ' 的会话')
+
       const middleNode = active && midOpen ? h('div', {
         className: 'wsplit-mid',
         'data-wsplit-mid': 'true',
@@ -2227,7 +2412,7 @@ window.__ModuleLoader__.load({
         h('div', { className: 'wsplit-mid-head' },
           h('div', { className: 'wsplit-mid-headtext' },
             h('div', { className: 'wsplit-mid-title' }, '会话'),
-            h('div', { className: 'wsplit-mid-sub', title: chosen && !chosen.pseudo && chosen.path ? chosen.path : '' }, chosenLabel || '—')
+            h('div', { className: 'wsplit-mid-sub', title: midSubTitle, 'data-wsplit-mid-sub': 'true' }, midSubLabel)
           ),
           h('button', {
             type: 'button',
@@ -2239,8 +2424,17 @@ window.__ModuleLoader__.load({
             onClick: function () { if (chosen && !chosen.pseudo) api.startSession(chosen.workspaceId) },
           }, h(PlusIcon))
         ),
-        h('div', { className: 'wsplit-sessions', role: 'list', 'aria-label': (chosenLabel || '') + ' 的会话' },
-          emptyNode || sessionRows
+        scopeTabsNode,
+        h('div', {
+          className: 'wsplit-sessions',
+          id: 'wsplit-sessions-panel',
+          role: 'tabpanel',
+          'aria-label': sessionsAriaLabel,
+          'data-wsplit-sessions-scope': sessionScope,
+          'data-wsplit-sessions-total': String(shownCount),
+          'data-wsplit-sessions-visible': String(visibleSessions.length),
+        },
+          sessionListNodes
         )
       ) : null
 
