@@ -539,7 +539,7 @@ window.__ModuleLoader__.load({
 .wsplit-empty-btn{appearance:none;-webkit-appearance:none;border:1px solid var(--dsw-alias-border-l4,rgba(0,0,0,.12));background:transparent;color:var(--dsw-alias-label-primary,#1f1f1f);font:inherit;font-size:12px;line-height:18px;border-radius:8px;padding:5px 12px;cursor:pointer}
 .wsplit-empty-btn:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05))}
 /* 二级「工作区」视图：父工作区与每个子工作区各成一组；目录标题用带底色的文件夹栏，会话是普通文字行。 */
-.wsplit-workspace-board{display:flex;flex-direction:column;gap:7px;min-width:0;padding-top:2px}
+.wsplit-workspace-board{display:flex;flex-direction:column;gap:14px;min-width:0;padding-top:4px}
 .wsplit-group{display:flex;flex-direction:column;gap:1px;min-width:0}
 .wsplit-group-head{display:flex;align-items:center;gap:2px;height:32px;box-sizing:border-box;padding:0 3px 0 6px;border-radius:9px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.045));flex:0 0 auto;min-width:0;user-select:none;transition:background-color .12s ease}
 .wsplit-group-folder{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;color:var(--dsw-alias-state-business-primary,#4d6bfe)}
